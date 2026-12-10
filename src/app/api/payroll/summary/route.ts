@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { payrollPaymentRecorded } from "../../../../lib/financeReadiness";
 import { requireManagerOrAdmin } from "../../../../lib/api/gates";
 import { scopedProjectIds } from "../../../../lib/clientBilling";
 
@@ -49,6 +50,7 @@ type RegisterRow = {
 
 type RegisterRowInternal = RegisterRow & {
   _personTotals: Record<string, { hours: number; amount: number }>;
+  _run?: { status?: string; paid_at?: string | null; paid_by?: string | null; paid_note?: string | null };
 };
 
 type ProjectSummaryRow = {
@@ -163,8 +165,8 @@ function computeExportStatus(hasExport: boolean, receiptCount: number): ExportSt
 }
 
 function computePaymentStatus(hasExport: boolean, isPaid: boolean): PaymentStatus {
-  if (!hasExport) return "awaiting_export";
   if (isPaid) return "paid";
+  if (!hasExport) return "awaiting_export";
   return "awaiting_payment";
 }
 
@@ -502,6 +504,7 @@ export async function GET(req: Request) {
         latest_project_export_id: linkedExport?.id || null,
         receipts,
         _personTotals: {},
+        _run: run,
       };
 
       existing.total_hours += asNumber(entry.hours);
@@ -621,11 +624,13 @@ export async function GET(req: Request) {
       row.latest_project_export_id = linkedExport?.id || null;
       row.currency = linkedExport?.currency || row.currency || "USD";
 
-      const isPaid = !!linkedExport?.is_paid || !!linkedExport?.paid_at;
+      const runPaid = payrollPaymentRecorded(row._run?.status);
+      const isPaid = runPaid || !!linkedExport?.is_paid || !!linkedExport?.paid_at;
+      const paymentRecord = runPaid ? row._run : linkedExport;
       row.is_paid = isPaid;
-      row.paid_at = linkedExport?.paid_at || null;
-      row.paid_by = linkedExport?.paid_by || null;
-      row.paid_note = linkedExport?.paid_note || null;
+      row.paid_at = paymentRecord?.paid_at || null;
+      row.paid_by = paymentRecord?.paid_by || null;
+      row.paid_note = paymentRecord?.paid_note || null;
       row.export_status = computeExportStatus(!!linkedExport, row.receipt_count);
       row.payment_status = computePaymentStatus(!!linkedExport, isPaid);
 
@@ -784,7 +789,7 @@ export async function GET(req: Request) {
     );
 
     const registerResponse = registerRows.map((row) => {
-      const { _personTotals, ...cleanRow } = row as RegisterRowInternal;
+      const { _personTotals, _run, ...cleanRow } = row as RegisterRowInternal;
       return cleanRow;
     });
 
@@ -830,7 +835,7 @@ export async function GET(req: Request) {
             `Project ${String(event.project_id || "").slice(0, 8)}`
           : "—",
         export_type: event.export_type || "export",
-        paid: !!projectExport?.is_paid || !!projectExport?.paid_at,
+        paid: payrollPaymentRecorded(runMap.get(event.run_id)?.status) || !!projectExport?.is_paid || !!projectExport?.paid_at,
       };
     });
 

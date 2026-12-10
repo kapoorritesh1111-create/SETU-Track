@@ -5,6 +5,7 @@ import RequireOnboarding from "../../../components/auth/RequireOnboarding";
 import AppShell from "../../../components/layout/AppShell";
 import { apiJson } from "../../../lib/api/client";
 import { useProfile } from "../../../lib/useProfile";
+import { payrollPaymentRecorded } from "../../../lib/financeReadiness";
 import { CardPad } from "../../../components/ui/Card";
 
 function toMonthStartISO(ym: string) {
@@ -132,8 +133,8 @@ export default function MyPayPage() {
                 <CardPad>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                     <div>
-                      <div style={{ fontWeight: 900 }}>Last closed payout</div>
-                      <div className="muted">From latest closed payroll run</div>
+                      <div style={{ fontWeight: 900 }}>Latest payroll record</div>
+                      <div className="muted">From the most recent closed or paid payroll run</div>
                     </div>
                     <div style={{ fontSize: 22, fontWeight: 950 }}>
                       {data.last_closed ? `${data.last_closed.currency} $${money(data.last_closed.total_amount)}` : "—"}
@@ -141,7 +142,7 @@ export default function MyPayPage() {
                   </div>
                   {data.last_closed ? (
                     <div className="muted" style={{ marginTop: 8 }}>
-                      {data.last_closed.period_start} → {data.last_closed.period_end} • {Number(data.last_closed.total_hours || 0).toFixed(2)} hrs
+                      {data.last_closed.period_start} → {data.last_closed.period_end} • {Number(data.last_closed.total_hours || 0).toFixed(2)} hrs • {payrollPaymentRecorded(data.last_closed.status) ? "Paid" : "Closed · payment not recorded"}
                     </div>
                   ) : (
                     <div className="muted" style={{ marginTop: 8 }}>No closed payroll yet.</div>
@@ -188,6 +189,7 @@ export default function MyPayPage() {
                             <th>Period</th>
                             <th>Hours</th>
                             <th>Amount</th>
+                            <th>Payroll payment</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -196,6 +198,7 @@ export default function MyPayPage() {
                               <td>{r.period_start} → {r.period_end}</td>
                               <td>{Number(r.total_hours || 0).toFixed(2)}</td>
                               <td>{r.currency} ${money(r.total_amount || 0)}</td>
+                              <td>{payrollPaymentRecorded(r.status) ? (r.paid_at ? `Paid · ${new Date(r.paid_at).toLocaleDateString()}` : "Paid · date not recorded") : "Not recorded"}</td>
                             </tr>
                           ))}
                         </tbody>

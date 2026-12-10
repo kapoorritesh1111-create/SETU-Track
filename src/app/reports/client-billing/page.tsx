@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import RequireOnboarding from "../../../components/auth/RequireOnboarding";
 import SetuPage from "../../../components/layout/SetuPage";
 import Button from "../../../components/ui/Button";
+import { StatusChip } from "../../../components/ui/StatusChip";
 import { supabase } from "../../../lib/supabaseBrowser";
 import { useProfile } from "../../../lib/useProfile";
 import type { BillingReport } from "../../../lib/clientBilling";
 import styles from "./report.module.css";
 
 type Project={id:string;name:string};
-type BillingWithPDF=Omit<BillingReport,"invoiceRows"> & {invoiceRows:Array<BillingReport["invoiceRows"][number] & {pdfAvailable:boolean}>};
+type BillingWithPDF=Omit<BillingReport,"invoiceRows"> & {invoiceRows:Array<BillingReport["invoiceRows"][number] & {pdfAvailable:boolean;payroll?:{id:string;status:"Paid"|"Closed"}|null}>};
 const hours=(n:number)=>n.toFixed(2);
 const day=(v:string|null)=>v||"—";
 const loader=async (query="",signal?:AbortSignal)=>{
@@ -25,7 +27,7 @@ const loader=async (query="",signal?:AbortSignal)=>{
 function download(report:BillingReport){
   const safe=(s:unknown)=>{const v=String(s??"");return '"'+(/^[=+\-@\r\n\t]/.test(v)&&typeof s==="string"?"'"+v:v).replaceAll('"','""')+'"';};
   const rows:unknown[][]=[
-    ["Type","Invoice","Project","Service start","Service end","Hours","Currency","Amount","Status","Issued","Invoice due","Expected payout","Recorded paid date"],
+    ["Type","Invoice","Project","Service start","Service end","Hours","Currency","Amount","Client invoice","Payroll period","Issued","Invoice due","Expected payout","Recorded paid date"],
     ...report.invoiceRows.map(r=>["Invoice",r.number,report.project.name,r.serviceStart,r.serviceEnd,r.hours,report.currency,r.amount,r.paid?"Paid":"Outstanding",r.issued,r.due,r.expected,r.paidDate]),
     ...report.unbilled.map(r=>["Unbilled","",report.project.name,r.month,"",r.hours,report.currency,r.amount,"Unbilled","","","",""]),
   ];
@@ -35,9 +37,10 @@ function download(report:BillingReport){
 }
 function Report(){
   const {profile}=useProfile();
+  const defaultProject = useSearchParams().get("project") || "";
   const allowed=profile?.role==="owner"||profile?.role==="admin";
   const [projects,setProjects]=useState<Project[]>([]);
-  const [selected,setSelected]=useState("");
+  const [selected,setSelected]=useState(defaultProject);
   const [report,setReport]=useState<BillingWithPDF|null>(null);
   const [failure,setFailure]=useState("");
   const [busy,setBusy]=useState(true);
@@ -58,7 +61,7 @@ function Report(){
   },[selected,retry,allowed,profile?.org_id]);
   const money=(n:number)=>report?new Intl.NumberFormat("en-US",{style:"currency",currency:report.currency}).format(n):"";
   const visible=report?.project.id===selected?report:null;
-  return <SetuPage title="Client billing" subtitle="Reconcile client invoices and project hours separately from payroll.">
+  return <SetuPage title="Client billing" subtitle="Track what clients owe. Payroll is tracked separately and never changes a client invoice’s payment status.">
     {!allowed?<div className="card cardPad" role="alert">Owner or admin access is required.</div>:<>
       <section className={styles.toolbar} aria-label="Report controls">
         {projects.length>0&&<label>Client project<select value={selected} onChange={e=>setSelected(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
@@ -72,16 +75,16 @@ function Report(){
       {visible&&!busy&&!failure&&<>
         <h2>{visible.project.name}</h2>
         <div className={styles.metrics}>
-          {([["Invoiced",visible.totals.invoicedAmount,hours(visible.totals.invoicedHours)+" billed hours"],["Recorded paid",visible.totals.paidAmount,hours(visible.totals.paidHours)+" billed hours"],["Outstanding",visible.totals.outstandingAmount,"Issued, not marked paid"],["Unbilled estimate",visible.totals.unbilledAmount,hours(visible.totals.unbilledHours)+" hours, includes drafts"],["Billed plus unbilled estimate",visible.totals.recordedAmount,hours(visible.totals.trackedHours)+" total tracked hours"]] as [string,number,string][]).map(([label,value,note])=><article className="card cardPad" key={label}><h3>{label}</h3><strong>{money(value)}</strong><p>{note}</p></article>)}
+          {([["Invoiced",visible.totals.invoicedAmount,hours(visible.totals.invoicedHours)+" billed hours"],["Client payments received",visible.totals.paidAmount,hours(visible.totals.paidHours)+" billed hours"],["Outstanding",visible.totals.outstandingAmount,"Issued, not marked paid"],["Unbilled estimate",visible.totals.unbilledAmount,hours(visible.totals.unbilledHours)+" hours, includes drafts"],["Billed plus unbilled estimate",visible.totals.recordedAmount,hours(visible.totals.trackedHours)+" total tracked hours"]] as [string,number,string][]).map(([label,value,note])=><article className="card cardPad" key={label}><h3>{label}</h3><strong>{money(value)}</strong><p>{note}</p></article>)}
         </div>
         <section className="card cardPad" aria-labelledby="client-invoices">
           <h2 id="client-invoices">Issued invoices</h2>
-          <p>Open an invoice to view or download its PDF. Imported invoices are reconciliation records; keep their original PDFs in your invoice archive.</p>
+          <p>Invoice status tracks client payment. The payroll column shows the organization’s separate run for the same period. Imported invoices do not have a SETU Track PDF.</p>
           <div className={styles.scroller} tabIndex={0} role="region" aria-label="Issued invoice table"><table className={styles.table}>
-            <thead><tr>{["Invoice","PDF","Service period","Billed hours","Amount","Status","Issued","Invoice due","Expected payout","Recorded paid date","Hours difference"].map(x=><th key={x} scope="col">{x}</th>)}</tr></thead>
-            <tbody>{visible.invoiceRows.map(i=><tr key={i.id}><th scope="row">{i.number||"Unnumbered invoice"}</th><td>{i.pdfAvailable?<a className={styles.pdfLink} aria-label={`Open PDF for ${i.number||"invoice"}`} href={`/reports/client-invoice?${new URLSearchParams({project:selected,month:i.start.slice(0,7)})}`}>Open PDF</a>:<span className={styles.note}>Original not stored</span>}</td><td>{i.serviceStart} to {i.serviceEnd}</td><td>{hours(i.hours)}</td><td>{money(i.amount)}</td><td>{i.paid?"Paid":"Outstanding"}</td><td>{day(i.issued)}</td><td>{day(i.due)}</td><td>{day(i.expected)}</td><td>{day(i.paidDate)}</td><td>{hours(i.differenceHours)}</td></tr>)}</tbody>
+            <thead><tr>{["Invoice","PDF","Service period","Billed hours","Amount","Client invoice","Payroll period","Issued","Invoice due","Expected payout","Recorded paid date","Hours difference"].map(x=><th key={x} scope="col">{x}</th>)}</tr></thead>
+            <tbody>{visible.invoiceRows.map(i=><tr key={i.id}><th scope="row">{i.number||"Unnumbered invoice"}</th><td>{i.pdfAvailable?<a className={styles.pdfLink} aria-label={`Open PDF for ${i.number||"invoice"}`} href={`/reports/client-invoice?${new URLSearchParams({project:selected,month:i.start.slice(0,7)})}`}>Open PDF</a>:<span className={styles.note}>Original not stored</span>}</td><td>{i.serviceStart} to {i.serviceEnd}</td><td>{hours(i.hours)}</td><td>{money(i.amount)}</td><td><StatusChip status={i.paid?"paid":"pending"} label={i.paid?"Paid":"Outstanding"}/></td><td>{i.payroll?<a href={`/reports/payroll-runs/${encodeURIComponent(i.payroll.id)}`} className={styles.pdfLink} aria-label={`Open ${i.payroll.status.toLowerCase()} payroll run for ${i.start.slice(0,7)}`}>{i.payroll.status}</a>:<span className={styles.note}>No matching run</span>}</td><td>{day(i.issued)}</td><td>{day(i.due)}</td><td>{day(i.expected)}</td><td>{day(i.paidDate)}</td><td>{hours(i.differenceHours)}</td></tr>)}</tbody>
           </table></div>
-          <p className={styles.note}>Hours difference compares tracked hours for the billing period with billed hours. Service dates come from the issued invoice. Closed invoice amounts never change when worklogs change.</p>
+          <p className={styles.note}>Hours difference compares tracked hours for the billing period with billed hours. Service dates come from the issued invoice. Issued invoice amounts never change when worklogs change.</p>
         </section>
         {visible.terms.length>0&&<section className="card cardPad" aria-labelledby="billing-terms"><h2 id="billing-terms">Contract terms</h2><ul className={styles.terms}>{visible.terms.map((t,i)=><li key={i}>{day(t.start)} to {day(t.end)} · {t.rate==null?"No rate on record":new Intl.NumberFormat("en-US",{style:"currency",currency:t.currency}).format(t.rate)+" / hour"} · {t.budget==null?"No fixed budget":"Fixed budget "+new Intl.NumberFormat("en-US",{style:"currency",currency:t.currency}).format(t.budget)}</li>)}</ul></section>}
         <div className={styles.details}>
@@ -97,4 +100,4 @@ function Report(){
   </SetuPage>;
 }
 
-export default function ClientBillingPage(){return <RequireOnboarding><Report/></RequireOnboarding>;}
+export default function ClientBillingPage(){return <RequireOnboarding><Suspense fallback={<p>Loading client billing…</p>}><Report/></Suspense></RequireOnboarding>;}

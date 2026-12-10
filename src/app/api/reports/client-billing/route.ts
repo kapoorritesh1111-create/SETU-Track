@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { payrollPeriodStatus } from "../../../../lib/financeReadiness";
 import { requireRole } from "../../../../lib/api/gates";
 import { buildClientBilling, scopedProjectIds, type ContractTerm, type BillingEntry, type BillingProject, type InvoiceRecord } from "../../../../lib/clientBilling";
 
@@ -59,7 +60,25 @@ export async function GET(req:Request){
       for(const row of data)documentIds.add(row.export_id);
       if(data.length<PAGE)break;
     }
-    return reply({ok:true,report:{...report,invoiceRows:report.invoiceRows.map(row=>({...row,pdfAvailable:documentIds.has(row.id)}))}});
+    // Payroll is an organization-wide period snapshot, not an invoice's payment state.
+    // Match exact reporting boundaries; never imply a month was closed from a partial week.
+    const payrollByPeriod=new Map<string,{id:string;status:"Paid"|"Closed"}>();
+    if(report.invoiceRows.length){
+      const first=report.invoiceRows[0].start;
+      const last=report.invoiceRows.reduce((n,row)=>row.end>n?row.end:n,first);
+      for(let from=0;;from+=PAGE){
+        const {data,error}=await supa.from("payroll_runs").select("id,period_start,period_end,status")
+          .eq("org_id",org).gte("period_start",first).lte("period_end",last)
+          .in("status",["closed","locked","paid"]).order("id").range(from,from+PAGE-1);
+        if(error) throw error;
+        for(const run of data){
+          const status=payrollPeriodStatus(run.status);
+          if(status) payrollByPeriod.set(run.period_start+"|"+run.period_end,{id:run.id,status});
+        }
+        if(data.length<PAGE)break;
+      }
+    }
+    return reply({ok:true,report:{...report,invoiceRows:report.invoiceRows.map(row=>({...row,pdfAvailable:documentIds.has(row.id),payroll:payrollByPeriod.get(row.start+"|"+row.end)||null}))}});
   } catch {
     return reply({ok:false,error:"Could not load client billing. Refresh to try again."},500);
   }

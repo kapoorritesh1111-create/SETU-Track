@@ -90,9 +90,9 @@ export async function POST(req: Request) {
     // Last closed payroll run line for this contractor (latest closed run in org)
     const { data: runs, error: runErr } = await supa
       .from("payroll_runs")
-      .select("id, period_start, period_end, currency, created_at, status")
+      .select("id, period_start, period_end, currency, created_at, status, paid_at")
       .eq("org_id", org_id)
-      .eq("status", "closed")
+      .in("status", ["closed", "locked", "paid"])
       .order("created_at", { ascending: false })
       .limit(12);
 
@@ -107,7 +107,8 @@ export async function POST(req: Request) {
     if (runIds.length) {
       const { data: lines, error: lineErr } = await supa
         .from("payroll_run_lines")
-        .select("id, payroll_run_id, contractor_id, contractor_name, total_hours, total_amount, currency")
+        .select("id, payroll_run_id, contractor_id, contractor_name_snapshot, hours, amount")
+        .eq("org_id", org_id)
         .eq("contractor_id", user_id)
         .in("payroll_run_id", runIds);
 
@@ -119,7 +120,14 @@ export async function POST(req: Request) {
 
       payout_history = lineList
         .map((l) => ({
-          ...l,
+          id: l.id,
+          payroll_run_id: l.payroll_run_id,
+          contractor_id: l.contractor_id,
+          contractor_name: l.contractor_name_snapshot,
+          total_hours: l.hours,
+          total_amount: l.amount,
+          currency: runMap[l.payroll_run_id]?.currency || "USD",
+          paid_at: runMap[l.payroll_run_id]?.paid_at ?? null,
           period_start: runMap[l.payroll_run_id]?.period_start,
           period_end: runMap[l.payroll_run_id]?.period_end,
           created_at: runMap[l.payroll_run_id]?.created_at,

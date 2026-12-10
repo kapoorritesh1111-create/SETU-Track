@@ -11,6 +11,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import Drawer from "../../../../components/ui/Drawer";
 import ExportReceiptDrawer from "../../../../components/ui/ExportReceiptDrawer";
 import { StatusChip } from "../../../../components/ui/StatusChip";
+import { useProfile } from "../../../../lib/useProfile";
 import { apiJson } from "../../../../lib/api/client";
 
 type Run = {
@@ -61,6 +62,8 @@ function formatMoney(amount: number, currency = "USD") {
 export default function PayrollRunDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
+  const { profile } = useProfile();
+  const canRecordPayment = profile?.role === "owner" || profile?.role === "admin";
 
   const [run, setRun] = useState<Run | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
@@ -120,8 +123,13 @@ export default function PayrollRunDetailPage() {
   }
 
   async function updatePaid(nextPaid: boolean) {
-    if (!id || !run) return;
-    const note = window.prompt(nextPaid ? "Paid note (optional)" : "Reason for marking unpaid (optional)", run.paid_note || "") || "";
+    if (!id || !run || !canRecordPayment) return;
+    const note = window.prompt(
+      nextPaid ? "Record payroll as paid? This does not change client invoices. Add an optional note." :
+        "Remove the payroll payment record? This does not change client invoices. Add an optional note.",
+      run.paid_note || "",
+    );
+    if (note === null) return;
     setSavingPaid(true);
     setError("");
     try {
@@ -150,14 +158,14 @@ export default function PayrollRunDetailPage() {
           <Button variant="secondary" onClick={() => loadAll()} disabled={loading || savingPaid}>
             Refresh
           </Button>
-          {run ? (
+          {canRecordPayment && run && (run.is_paid || ["closed", "locked"].includes(run.status)) ? (
             run.is_paid ? (
               <Button variant="secondary" onClick={() => updatePaid(false)} disabled={savingPaid || loading}>
-                Mark unpaid
+                Mark payroll unpaid
               </Button>
             ) : (
               <Button onClick={() => updatePaid(true)} disabled={savingPaid || loading}>
-                Mark paid
+                Mark payroll paid
               </Button>
             )
           ) : null}
@@ -190,15 +198,15 @@ export default function PayrollRunDetailPage() {
             <div className="card cardPad">
               <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
                 <div>
-                  <div style={{ fontWeight: 700, marginBottom: 6 }}>Run status</div>
+                  <div style={{ fontWeight: 700, marginBottom: 6 }}>Payroll status</div>
                   <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
-                    <StatusChip status={run.status} label={run.status} />
-                    <StatusChip status={run.is_paid ? "paid" : "draft"} label={run.is_paid ? "Paid" : "Unpaid"} />
+                    <StatusChip status={run.status} label={run.is_paid || ["locked", "closed"].includes(run.status) ? "Closed" : undefined} />
+                    <StatusChip status={run.is_paid ? "paid" : "draft"} label={run.is_paid ? "Paid" : "Payment not recorded"} />
                   </div>
                   <div className="muted" style={{ marginTop: 8 }}>
-                    Closed {new Date(run.created_at).toLocaleString()}
-                    {run.paid_at ? ` • Paid ${new Date(run.paid_at).toLocaleString()}` : ""}
-                    {run.paid_by_name || run.paid_by ? ` • By ${run.paid_by_name || run.paid_by}` : ""}
+                    Recorded {new Date(run.created_at).toLocaleString()}
+                    {run.is_paid ? (run.paid_at ? ` • Paid ${new Date(run.paid_at).toLocaleString()}` : " • Paid · date not recorded") : ""}
+                    {run.paid_by_name ? ` • Recorded by ${run.paid_by_name}` : ""}
                     {run.paid_note ? ` • ${run.paid_note}` : ""}
                   </div>
                 </div>

@@ -12,6 +12,7 @@ import { TrustBlock } from "../../../components/ui/TrustBlock";
 import { CommandCard } from "../../../components/ui/CommandCard";
 import ActionMenu from "../../../components/ui/ActionMenu";
 import MetaFooter from "../../../components/ui/MetaFooter";
+import { payrollPaymentRecorded } from "../../../lib/financeReadiness";
 import { EmptyState } from "../../../components/ui/EmptyState";
 
 type Run = {
@@ -68,7 +69,12 @@ export default function PayrollRunsPage() {
   }
 
   async function updatePaid(run: Run, nextPaid: boolean) {
-    const note = window.prompt(nextPaid ? "Paid note (optional)" : "Reason for marking unpaid (optional)", run.paid_note || "") || "";
+    const note = window.prompt(
+      nextPaid ? "Record payroll as paid? This does not change client invoices. Add an optional note." :
+        "Remove the payroll payment record? This does not change client invoices. Add an optional note.",
+      run.paid_note || "",
+    );
+    if (note === null) return;
     try {
       setBusyId(run.id);
       setMsg("");
@@ -135,7 +141,7 @@ export default function PayrollRunsPage() {
     return (
       <>
         <SummaryBar>
-          <StatCard label="Runs" value={totalRuns} hint="Closed pay periods" />
+          <StatCard label="Runs" value={totalRuns} hint="Payroll records, not client payments" />
           <StatCard label="Total hours" value={totalHours.toFixed(2)} hint="Across all runs" />
           <StatCard label="Total amount" value={`${currency} ${money(totalAmount)}`} hint="Across all runs" />
           <StatCard
@@ -174,7 +180,7 @@ export default function PayrollRunsPage() {
 
         <CommandCard
           title="Payroll runs"
-          subtitle="Closed pay periods with totals and exports"
+          subtitle="Closed payroll periods, payment records, and exports. Client payments are tracked separately."
           right={<div style={{ opacity: 0.75, fontSize: 12 }}>{runs.length} total</div>}
           className="paySection"
           footer={
@@ -193,7 +199,7 @@ export default function PayrollRunsPage() {
                 <tr>
                   <th>Period</th>
                   <th>Status</th>
-                  <th>Paid</th>
+                  <th>Payroll payment</th>
                   <th>Hours</th>
                   <th>Amount</th>
                   <th>Closed</th>
@@ -229,8 +235,9 @@ export default function PayrollRunsPage() {
 
                   // Map run statuses into our chip language (fallback to "locked" for safety)
                   const s = String(r.status || "").toLowerCase();
-                  const chip =
-                    s.includes("paid") ? "paid" : s.includes("lock") || s.includes("close") ? "locked" : (s as any);
+                  const isPaid = payrollPaymentRecorded(s);
+                  const canRecordPayment = isPaid || s === "closed" || s === "locked";
+                  const chip = isPaid ? "paid" : s === "locked" || s === "closed" ? "locked" : s;
 
                   return (
                     <tr key={r.id}>
@@ -240,19 +247,19 @@ export default function PayrollRunsPage() {
                         </span>
                       </td>
                       <td>
-                        <StatusChip status={chip} label={r.status} />
+                        <StatusChip status={chip} label={canRecordPayment ? "Closed" : undefined} />
                       </td>
                       <td>
-                        {r.paid_at ? (
+                        {isPaid ? (
                           <div style={{ display: "grid" }}>
-                            <span className="mono">{new Date(r.paid_at).toLocaleDateString()}</span>
+                            <span>{r.paid_at ? new Date(r.paid_at).toLocaleDateString() : "Paid · date not recorded"}</span>
                             <span className="muted" style={{ fontSize: 12 }}>
                               {r.paid_by_name || r.paid_by || "—"}
                               {r.paid_note ? ` • ${r.paid_note}` : ""}
                             </span>
                           </div>
                         ) : (
-                          <span className="muted">—</span>
+                          <span className="muted">{canRecordPayment ? "Not recorded" : "Not applicable"}</span>
                         )}
                       </td>
                       <td className="mono">{Number(r.total_hours || 0).toFixed(2)}</td>
@@ -265,14 +272,14 @@ export default function PayrollRunsPage() {
                           View
                         </a>
                         <span style={{ display: "inline-block", width: 6 }} />
-                        {r.paid_at ? (
+                        {canRecordPayment && (isPaid ? (
                           <button
                             className="btn btnSecondary"
                             type="button"
                             disabled={busyId === r.id}
                             onClick={() => updatePaid(r, false)}
                           >
-                            Mark unpaid
+                            Mark payroll unpaid
                           </button>
                         ) : (
                           <button
@@ -281,9 +288,9 @@ export default function PayrollRunsPage() {
                             disabled={busyId === r.id}
                             onClick={() => updatePaid(r, true)}
                           >
-                            Mark paid
+                            Mark payroll paid
                           </button>
-                        )}
+                        ))}
                         <span style={{ display: "inline-block", width: 6 }} />
                         <ActionMenu
                           trigger="pill"

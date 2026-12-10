@@ -1,233 +1,87 @@
-// src/app/onboarding/page.tsx
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "../../components/layout/AppShell";
 import Button from "../../components/ui/Button";
-import { supabase } from "../../lib/supabaseBrowser";
+import { apiJson } from "../../lib/api/client";
 import { useProfile } from "../../lib/useProfile";
 import { isProfileComplete } from "../../lib/profileCompletion";
+import styles from "./onboarding.module.css";
 
 export default function OnboardingPage() {
   const router = useRouter();
   const { loading, userId, profile, error } = useProfile();
-
-  const isContractor = (profile?.role || "").toLowerCase() === "contractor";
-
-  const [fullName, setFullName] = useState("");
-  const [hourlyRate, setHourlyRate] = useState<number>(0);
-
-  // Matches CURRENT DB baseline
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
-
+  const [photo, setPhoto] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const contractor = profile?.role === "contractor";
 
-  // Prefill from profile
   useEffect(() => {
     if (!profile) return;
-    setFullName(profile.full_name || "");
-    setHourlyRate(Number(profile.hourly_rate ?? 0));
+    setName(profile.full_name || "");
     setPhone(profile.phone || "");
     setAddress(profile.address || "");
-    setAvatarUrl(profile.avatar_url || "");
+    setPhoto(profile.avatar_url || "");
   }, [profile]);
 
-  // If not logged in, go login.
   useEffect(() => {
-    if (loading) return;
+    if (loading || error) return;
     if (!userId) router.replace("/login");
-  }, [loading, userId, router]);
+    else if (profile && isProfileComplete(profile)) router.replace("/dashboard");
+  }, [loading, error, userId, profile, router]);
 
-  // If already complete, go dashboard.
-  useEffect(() => {
-    if (loading) return;
-    if (profile && isProfileComplete(profile)) {
-      router.replace("/dashboard");
-    }
-  }, [loading, profile, router]);
+  const storedRate = Number(profile?.hourly_rate ?? 0);
+  const validName = name.trim().length >= 2 && name.trim().length <= 120;
+  const missingRate = contractor && (!Number.isFinite(storedRate) || storedRate <= 0);
+  const blocked = !profile?.is_active || !validName || missingRate;
 
-  const canSave = useMemo(() => {
-    const nameOk = fullName.trim().length >= 2;
-    if (!nameOk) return false;
-
-    if (isContractor) {
-      const rateOk = Number.isFinite(hourlyRate) && hourlyRate > 0;
-      if (!rateOk) return false;
-    }
-
-    return true;
-  }, [fullName, hourlyRate, isContractor]);
-
-  async function save() {
-    if (!profile) return;
-
-    setBusy(true);
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (blocked || busy) return;
     setMsg("");
-
-    const patch: any = {
-      full_name: fullName.trim(),
-      hourly_rate: isContractor ? Number(hourlyRate) : 0, // your DB currently defaults to 0
-      phone: phone.trim() || null,
-      address: address.trim() || null,
-      avatar_url: avatarUrl.trim() || null,
-      onboarding_completed_at: new Date().toISOString(),
-    };
-
-    const { error: err } = await supabase.from("profiles").update(patch).eq("id", profile.id);
-
-    if (err) {
-      setMsg(err.message);
+    setBusy(true);
+    try {
+      await apiJson<{ ok: true }>("/api/onboarding", {
+        method: "POST",
+        body: {
+          ...(!contractor && { full_name: name.trim() }),
+          ...(phone !== (profile?.phone || "") && { phone: phone.trim() }),
+          ...(address !== (profile?.address || "") && { address: address.trim() }),
+          ...(photo !== (profile?.avatar_url || "") && { avatar_url: photo.trim() }),
+        },
+      });
+      router.replace("/dashboard");
+    } catch (failure) {
+      setMsg(failure instanceof Error ? failure.message : "Could not finish setup.");
       setBusy(false);
-      return;
     }
-
-    router.replace("/dashboard");
   }
 
-  return (
-    <AppShell
-      title="Complete your profile"
-      subtitle="Just one minute — confirm your details so your account is set up correctly."
-    >
-      <div className="card">
-        {loading ? (
-          <div style={{ padding: 14 }}>Loading…</div>
-        ) : !userId ? (
-          <div style={{ padding: 14 }}>
-            <p>Please log in.</p>
-            <Button variant="primary" onClick={() => router.push("/login")}>
-              Go to Login
-            </Button>
+  return <AppShell title="Welcome to SETU Track" subtitle="Confirm your profile before opening your workspace.">
+    <section className={styles.setup} aria-labelledby="setup-heading">
+      <h2 id="setup-heading" className={styles.title}>Confirm your profile</h2>
+      {loading ? <p role="status">Getting your account ready…</p> : error || !profile ? <div role="alert">Couldn’t load your profile. <Button type="button" variant="secondary" onClick={() => window.location.reload()}>Try again</Button></div> : <form onSubmit={save} className={styles.form}>
+        <p className={styles.hint}>{contractor ? "Your company sets your name and hourly rate. Contact your workspace admin if either needs to change." : "Only your full name is required. You can add contact details later."}</p>
+        {!profile.is_active && <p role="alert">Ask your workspace administrator to activate your account.</p>}
+        {missingRate && <p role="alert">Your hourly rate is not set. Ask your workspace administrator to add it so you can continue.</p>}
+        {contractor && !validName && <p role="alert">Ask your workspace administrator to verify your name before continuing.</p>}
+        {msg && <p role="alert">{msg}</p>}
+        <label className={styles.field}>Full name <input required={!contractor} readOnly={contractor} autoComplete="name" className="input" maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></label>
+        {contractor && <div className={styles.rate}><span>Hourly rate</span> <strong>{missingRate ? "Not yet set" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(storedRate) + " / hour"}</strong></div>}
+        <details className={styles.details}>
+          <summary>Optional contact details</summary>
+          <div className={styles.optionalFields}>
+            <label className={styles.field}>Phone<input className="input" type="tel" maxLength={40} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+            <label className={styles.field}>Address<input className="input" maxLength={300} autoComplete="street-address" value={address} onChange={(event) => setAddress(event.target.value)} /></label>
+            <label className={styles.field}>Photo URL<input className="input" type="url" maxLength={2000} value={photo} placeholder="https://" onChange={(event) => setPhoto(event.target.value)} /></label>
           </div>
-        ) : !profile ? (
-          <div style={{ padding: 14 }}>
-            <div style={{ fontWeight: 800 }}>Profile could not be loaded.</div>
-            <pre style={{ whiteSpace: "pre-wrap", marginTop: 10 }}>{error || "No details."}</pre>
-          </div>
-        ) : (
-          <div style={{ padding: 14, display: "grid", gap: 14 }}>
-            {msg ? (
-              <div className="card" style={{ padding: 12 }}>
-                {msg}
-              </div>
-            ) : null}
-
-            <div style={{ display: "grid", gap: 10 }}>
-              <label style={{ display: "grid", gap: 6 }}>
-                <span style={{ fontSize: 13, opacity: 0.85 }}>Full name *</span>
-                <input
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Your full name"
-                  className="input"
-                  autoComplete="name"
-                />
-              </label>
-
-              {isContractor ? (
-                <label style={{ display: "grid", gap: 6 }}>
-                  <span style={{ fontSize: 13, opacity: 0.85 }}>Hourly rate (USD) *</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={Number(hourlyRate)}
-                    onChange={(e) => setHourlyRate(Number(e.target.value))}
-                    placeholder="e.g. 85"
-                    className="input"
-                  />
-                </label>
-              ) : null}
-            </div>
-
-            <div className="card" style={{ padding: 12 }}>
-              <div style={{ fontWeight: 800, marginBottom: 8 }}>Optional (professional profile)</div>
-
-              <div style={{ display: "grid", gap: 10 }}>
-                <label style={{ display: "grid", gap: 6 }}>
-                  <span style={{ fontSize: 13, opacity: 0.85 }}>Phone</span>
-                  <input
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="(optional)"
-                    className="input"
-                    autoComplete="tel"
-                  />
-                </label>
-
-                <label style={{ display: "grid", gap: 6 }}>
-                  <span style={{ fontSize: 13, opacity: 0.85 }}>Address</span>
-                  <input
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="(optional)"
-                    className="input"
-                    autoComplete="street-address"
-                  />
-                </label>
-
-                <label style={{ display: "grid", gap: 6 }}>
-                  <span style={{ fontSize: 13, opacity: 0.85 }}>Avatar image URL</span>
-                  <input
-                    value={avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
-                    placeholder="https://… (optional)"
-                    className="input"
-                    inputMode="url"
-                  />
-                </label>
-
-                {avatarUrl.trim() ? (
-                  <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 4 }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={avatarUrl.trim()}
-                      alt="Avatar preview"
-                      style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 999,
-                        objectFit: "cover",
-                        border: "1px solid rgba(255,255,255,0.12)",
-                      }}
-                      onError={(e) => {
-                        // Hide broken image preview
-                        (e.currentTarget as HTMLImageElement).style.display = "none";
-                      }}
-                    />
-                    <div style={{ fontSize: 12, opacity: 0.75 }}>
-                      Preview (if the link is publicly accessible).
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Button
-                variant="primary"
-                disabled={!canSave || busy}
-                onClick={save}
-                title={!canSave ? "Please fill required fields" : "Save profile"}
-              >
-                {busy ? "Saving…" : "Save & Continue"}
-              </Button>
-
-              <Button variant="ghost" onClick={() => router.replace("/dashboard")} disabled={busy}>
-                Skip for now
-              </Button>
-            </div>
-
-            <div style={{ fontSize: 12, opacity: 0.7 }}>
-              Tip: later we can upgrade avatar to an upload button (Supabase Storage) instead of URL.
-            </div>
-          </div>
-        )}
-      </div>
-    </AppShell>
-  );
+        </details>
+        <Button type="submit" disabled={blocked || busy}>{busy ? "Saving…" : contractor ? "Continue to My week" : "Continue to Home"}</Button>
+      </form>}
+    </section>
+  </AppShell>;
 }

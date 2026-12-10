@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { payrollPaymentRecorded } from "../../../../../lib/financeReadiness";
 import { requireManagerOrAdmin } from "../../../../../lib/api/gates";
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
@@ -82,7 +83,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 
     const normalizedRun = {
       ...(run as any),
-      is_paid: String((run as any)?.status || "").toLowerCase() === "paid" || !!(run as any)?.paid_at,
+      is_paid: payrollPaymentRecorded(run.status),
     };
 
     const normalizedLines = ((lines || []) as any[]).map((line) => ({

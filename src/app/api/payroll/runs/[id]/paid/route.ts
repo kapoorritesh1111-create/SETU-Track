@@ -14,7 +14,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     }
 
     const body = await req.json().catch(() => ({} as any));
-    const paid = body?.paid === false ? false : true;
+    if (typeof body?.paid !== "boolean") {
+      return NextResponse.json({ ok: false, error: "Choose a payroll payment status." }, { status: 400 });
+    }
+    const paid: boolean = body.paid;
     const note =
       typeof body?.note === "string" && body.note.trim().length
         ? body.note.trim().slice(0, 2000)
@@ -25,7 +28,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     // Validate run belongs to current org
     const { data: existingRun, error: existingErr } = await supa
       .from("payroll_runs")
-      .select("id, org_id, period_start, period_end, paid_at, paid_by, paid_note")
+      .select("id, org_id, period_start, period_end, status, paid_at, paid_by, paid_note")
       .eq("org_id", profile.org_id)
       .eq("id", runId)
       .maybeSingle();
@@ -36,6 +39,12 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     if (!existingRun?.id) {
       return NextResponse.json({ ok: false, error: "Payroll run not found" }, { status: 404 });
+    }
+
+    // Do not rewrite a recorded payment date on a repeat request.
+    const status = String(existingRun.status || "").toLowerCase();
+    if (paid ? status !== "closed" && status !== "locked" : status !== "paid") {
+      return NextResponse.json({ ok: false, error: paid ? "Close this payroll run before recording payment." : "No payroll payment is recorded for this run." }, { status: 409 });
     }
 
     const patch: Record<string, any> = paid
@@ -49,7 +58,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
           paid_at: null,
           paid_by: null,
           paid_note: null,
-          status: "locked",
+          status: "closed",
         };
 
     const { data: updatedRun, error: updateErr } = await supa
@@ -57,6 +66,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       .update(patch)
       .eq("org_id", profile.org_id)
       .eq("id", runId)
+      .eq("status", existingRun.status)
       .select(
         "id, period_start, period_end, status, created_at, total_hours, total_amount, currency, paid_at, paid_by, paid_note"
       )
@@ -66,8 +76,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       return NextResponse.json({ ok: false, error: updateErr.message }, { status: 400 });
     }
 
-    // Also mirror paid status into project_exports for the same run period, org-wide.
-    // This keeps payroll report + receipts aligned with payroll run actions.
+    if (!updatedRun) return NextResponse.json({ ok: false, error: "Payroll status changed. Refresh and try again." }, { status: 409 });
+
+    // Only the payroll bundle for this specific run can mirror its payment receipt.
+    // Actual client invoices are unrelated to payroll payment, even in an identical period.
     const runPeriodStart = String(existingRun.period_start || "");
     const runPeriodEnd = String(existingRun.period_end || "");
 
@@ -91,7 +103,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         .update(exportPatch)
         .eq("org_id", profile.org_id)
         .eq("period_start", runPeriodStart)
-        .eq("period_end", runPeriodEnd);
+        .eq("period_end", runPeriodEnd)
+        .eq("export_type", "payroll_client_bundle")
+        .filter("metadata->>run_id", "eq", runId);
     }
 
     return NextResponse.json({ ok: true, run: updatedRun }, { status: 200 });

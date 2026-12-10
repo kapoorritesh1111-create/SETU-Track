@@ -68,7 +68,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
-    Operations: true,
+    Work: true,
     Organization: false,
     Finance: false,
     Admin: false,
@@ -83,25 +83,26 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
   const navSections: NavSection[] = useMemo(() => {
     const sections: NavSection[] = [
       {
-        label: "Operations",
+        label: "Work",
         items: [
-          { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard size={16} /> },
-          { label: "My work", href: "/timesheet", icon: <Clock3 size={16} /> },
-          { label: "Approvals", href: "/approvals", icon: <CheckCircle2 size={16} />, hideIf: (r: string) => r === "contractor" },
+          { label: "Home", href: "/dashboard", icon: <LayoutDashboard size={16} /> },
+          { label: "My week", href: "/timesheet", icon: <Clock3 size={16} /> },
+          { label: "My pay", href: "/pay/my-pay", icon: <BadgeDollarSign size={16} />, hideIf: (r: string) => r !== "contractor" },
+          { label: "Approvals", href: "/approvals", icon: <CheckCircle2 size={16} />, hideIf: (r: string) => !["owner", "admin", "manager"].includes(r) },
         ],
       },
       {
         label: "Organization",
         items: [
           { label: "Projects", href: "/projects", icon: <FolderKanban size={16} /> },
-          { label: "People", href: "/profiles", icon: <Users size={16} />, hideIf: (r: string) => r === "contractor" },
+          { label: "People", href: "/profiles", icon: <Users size={16} />, hideIf: (r: string) => !["owner", "admin", "manager"].includes(r) },
         ],
       },
       {
         label: "Finance",
         items: [
-          { label: "Payroll", href: "/reports/payroll", icon: <BadgeDollarSign size={16} />, hideIf: (r: string) => r === "contractor" },
-          { label: "Analytics", href: "/analytics", icon: <ChartColumnBig size={16} />, hideIf: (r: string) => r === "contractor" },
+          { label: "Payroll", href: "/reports/payroll", icon: <BadgeDollarSign size={16} />, hideIf: (r: string) => !["owner", "admin", "manager"].includes(r) },
+          { label: "Analytics", href: "/analytics", icon: <ChartColumnBig size={16} />, hideIf: (r: string) => !["owner", "admin", "manager"].includes(r) },
           { label: "Client billing", href: "/reports/client-billing", icon: <FileText size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
           { label: "Payroll runs", href: "/reports/payroll-runs", icon: <FileText size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
         ],
@@ -109,7 +110,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
       {
         label: "Admin",
         items: [
-          { label: "Notifications", href: "/admin/notifications", icon: <BellRing size={16} />, hideIf: (r: string) => r === "contractor" },
+          { label: "Notifications", href: "/admin/notifications", icon: <BellRing size={16} />, hideIf: (r: string) => !["owner", "admin", "manager"].includes(r) },
           { label: "Activity", href: "/admin/activity", icon: <Shield size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
           { label: "Exports", href: "/admin/exports", icon: <Shield size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
           { label: "Org Settings", href: "/admin/org-settings", icon: <Building2 size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
@@ -127,7 +128,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
   function isActive(href: string) {
     if (!pathname) return false;
     if (href === "/dashboard") return pathname === "/dashboard";
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(href + "/");
   }
 
   function go(href: string) {
@@ -182,6 +183,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
             className="mwHamburger"
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
+            aria-expanded={mobileOpen}
             type="button"
           >
             <Menu size={18} />
@@ -191,7 +193,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
             type="button"
             className="mwBrandButton mwDesktopHidden mwHeaderBrand"
             onClick={() => go("/dashboard")}
-            aria-label="Go to dashboard"
+            aria-label="Go to Home"
           >
             <span className="mwHeaderBrandMark">
               <img src="/brand/setu-track-symbol.png" alt="" aria-hidden="true" />
@@ -204,7 +206,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
         </div>
 
         <div className="mwTopRight" ref={menuRef}>
-          <button type="button" className="mwProfileBtn" onClick={() => setMenuOpen((v) => !v)}>
+          <button type="button" className="mwProfileBtn" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
             <span className="mwAvatar">{initials(fullName)}</span>
 
             <span className="mwProfileMeta">
@@ -284,7 +286,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
             type="button"
             className="mwSidebarBrandBtn mwSidebarBrandHero"
             onClick={() => go("/dashboard")}
-            aria-label="Go to dashboard"
+            aria-label="Go to Home"
           >
             <span className="mwSidebarBrandMark mwSidebarBrandMarkCompact">
               <img
@@ -341,7 +343,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
                 type="button"
                 className="mwSidebarBrandBtn mwSidebarBrandHero"
                 onClick={() => go("/dashboard")}
-                aria-label="Go to dashboard"
+                aria-label="Go to Home"
               >
                 <span className="mwSidebarBrandMark">
                   <img className="mwSidebarKnot" src="/brand/setu-track-symbol.png" alt="" aria-hidden="true" />

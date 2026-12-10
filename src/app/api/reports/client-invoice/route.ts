@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { requireRole } from '../../../../lib/api/gates';
 import { calculateInvoice, monthDates, type InvoiceDraft, type InvoiceProfile } from '../../../../lib/clientInvoice';
+import { buildInvoiceReadiness } from '../../../../lib/financeReadiness';
 import { scopedProjectIds } from '../../../../lib/clientBilling';
 import { invoicePdf } from '../../../../lib/exports/clientInvoicePdf';
 export const runtime='nodejs';
@@ -64,16 +65,18 @@ async function handle(req:Request, issue:boolean){
   if(rateResult.error)throw rateResult.error;
   const terms=rateResult.data.filter(t=>t.effective_from<=range.end&&(!t.effective_to||t.effective_to>=range.start));
   const rate=terms.length===1&&terms[0].currency==='USD'&&terms[0].effective_from<=range.start&&(!terms[0].effective_to||terms[0].effective_to>=range.end)?Number(terms[0].billing_rate):null;
-  const rows:{id:string;status:string;hours_worked:number|string}[]=[];
+  const rows:{id:string;status:string;hours_worked:number|string;entry_date:string}[]=[];
   const ids=scopedProjectIds(project,orgProjects);
   for(let i=0;i<ids.length;i+=100)for(let from=0;;from+=500){
-   const x=await supa.from('v_time_entries').select('id,status,hours_worked').eq('org_id',org)
+   const x=await supa.from('v_time_entries').select('id,status,hours_worked,entry_date').eq('org_id',org)
     .in('project_id',ids.slice(i,i+100)).gte('entry_date',range.start).lte('entry_date',range.end)
     .in('status',['approved','submitted','draft']).order('id').range(from,from+499);
    if(x.error)throw x.error; rows.push(...x.data); if(x.data.length<500)break;
   }
-  const d=calculateInvoice(config,number,month,today(),rate,rows);
-  const digest=createHash('sha256').update(JSON.stringify({d,rows})).digest('hex');
+  const date = today();
+  const d=calculateInvoice(config,number,month,date,rate,rows);
+  // Readiness metadata is presentation-only: preserve the issuance payload and its existing inputs.
+  const digest=createHash('sha256').update(JSON.stringify({d,rows:rows.map(({id,status,hours_worked})=>({id,status,hours_worked}))})).digest('hex');
   if(issue){
    if(d.blockers.length)return error(d.blockers[0],422);
    if(typeof body.confirmation!=='string'||body.confirmation!==digest)return error('The draft changed. Refresh and review it before issuing.',409);
@@ -83,7 +86,7 @@ async function handle(req:Request, issue:boolean){
    if(out.error)throw out.error;
    return json({invoice:publicDraft(d),issued:true},201);
   }
-  return pdf?render(d,true):json({invoice:publicDraft(d),issued:false,confirmation:digest});
+  return pdf?render(d,true):json({invoice:publicDraft(d),issued:false,confirmation:digest,readiness:buildInvoiceReadiness(rows,date,range.end)});
  }catch{
   return error('Could not open this invoice. Try again or contact support.',500);
  }
