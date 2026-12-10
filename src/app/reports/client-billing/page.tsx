@@ -63,6 +63,7 @@ function Report(){
         {projects.length>0&&<label>Client project<select value={selected} onChange={e=>setSelected(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
         <Button onClick={()=>setRetry(n=>n+1)} disabled={busy}>Refresh</Button>
         {visible&&<Button onClick={()=>download(visible)}>Export CSV</Button>}
+        {visible&&<a className={styles.invoiceLink} href={`/reports/client-invoice?project=${encodeURIComponent(visible.project.id)}`}>Create client invoice</a>}
       </section>
       {failure&&<p role="alert" className="card cardPad">{failure}</p>}
       {busy&&!failure&&<p role="status">Loading client billing…</p>}
