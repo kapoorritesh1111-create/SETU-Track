@@ -1,0 +1,39 @@
+.panel{border-radius:12px;position:relative;overflow:hidden;padding:26px 28px 21px;color:#fff8e9;box-shadow:0 21px 35px -28px #19392c95;background:radial-gradient(ellipse at 90% 5%,#315947,#193c2e 42%,#122c22 82%);border:1px solid #29523e}
+.panel:before{content:"";position:absolute;pointer-events:none;inset:0;background:repeating-linear-gradient(135deg,transparent 0 59px,#dfebcf0a 60px 61px);mask-image:linear-gradient(130deg,transparent,#000)}
+.panel>*{position:relative}
+.paneltop{text-transform:uppercase;display:flex;justify-content:space-between;gap:10px;align-items:center;letter-spacing:.18em;font-size:10px;color:#c4d9c9;font-weight:650}
+.paneltop small{font:inherit;border-radius:99px;border:1px solid #7b9d8b73;padding:4px 8px;letter-spacing:.09em}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0 15px}
+.stages button{font:650 12px TrackText,system-ui,sans-serif;color:#dce9df;background:#0e261e50;border:1px solid #87aa964f;padding:8px 5px;min-height:44px;border-radius:5px;cursor:pointer}
+.stages button[aria-pressed=true]{color:#f9fbf3;border-color:#afcbb3;background:#53775e80}
+.stages button:focus-visible{outline:2px solid #ecedd0;outline-offset:3px}
+.record{background:linear-gradient(115deg,#faf7ee,#f4f3e7);color:#19392a;border-radius:7px;padding:21px 22px 17px;box-shadow:0 13px 25px #06191050;min-height:196px}
+.recordtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.label{font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:#50675a;font-weight:730}
+.record h2{font-family:TrackEditorial,Georgia,serif;font-weight:500;color:#19392a;margin-top:3px;font-size:clamp(19px,2.35vw,31px);line-height:1.1;letter-spacing:-.047em}
+.record .hours{font:500 clamp(26px,3.7vw,49px)/1 TrackEditorial,Georgia,serif;white-space:nowrap;letter-spacing:-.05em}
+.hours small{font:600 11px TrackText,system-ui,sans-serif;letter-spacing:0;color:#4d6658}
+.date{font-size:11px;color:#52645a;margin-top:8px}
+.statusrow{border-top:1px solid #cbd5c4;margin-top:16px;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:7px}
+.pill{display:inline-flex;align-items:center;gap:6px;color:#234e36;background:#e0ebda;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:690;white-space:nowrap}
+.pill::before{content:"";display:block;background:#477a55;width:6px;height:6px;border-radius:99px}
+.role{font-size:9px;font-weight:680;color:#52645a;letter-spacing:.095em;text-transform:uppercase}
+.detail{font-size:12px;margin:9px 0 0;color:#344f41;line-height:1.45}
+.footnote{color:#c1d8ca;font-size:11px;margin:15px 0 0;display:flex;justify-content:space-between;gap:8px}
+.footnote span:nth-child(2){text-align:right}
+@media (max-width: 850px) {
+  .panel { padding: 14px; }
+  .paneltop { font-size: 9px; letter-spacing: .14em; }
+  .stages { margin: 11px 0 10px; }
+  .record { padding: 15px; min-height: 174px; }
+  .record h2 { font-size: 21px; }
+  .date { margin-top: 5px; }
+  .statusrow { margin-top: 12px; padding-top: 9px; }
+  .footnote { margin-top: 10px; font-size: 10px; }
+}
+@media (max-width: 360px) {
+  .panel { padding: 11px; }
+  .record { padding: 12px; }
+  .record h2 { font-size: 18px; }
+  .record .hours { font-size: 26px; }
+}

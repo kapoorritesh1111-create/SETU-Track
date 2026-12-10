@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import TrackHeroMotion from "./track-hero-motion";
+import TrackWorkflowDemo from "./track-workflow-demo";
 import TrackWorkspaceRedirect from "./track-workspace-redirect";
 import styles from "./track-marketing.module.css";
 
@@ -93,21 +93,14 @@ export default function HomePage() {
           <div className={`${styles.wrap} ${styles.heroGrid}`}>
             <div className={styles.heroText}>
               <p className={styles.kicker}>Time tracking for project teams</p>
-              <h1 id="track-heading"><span>Log project time.</span>{" "}<span>Keep approvals simple.</span></h1>
-              <p className={styles.lead}>Give contractors a place to log time, managers a clear approval queue, and finance a record of what’s ready to export.</p>
+              <h1 id="track-heading">From project hours{" "}<span>to payroll-ready records.</span></h1>
+              <p className={styles.lead}>Contractors log time. Managers approve it. Finance gets a record it can export.</p>
               <div className={styles.actions}>
                 <WalkthroughLink />
-                <a className={styles.textLink} href="#workflow">See how it works</a>
+                <a className={styles.textLink} href="#workflow">See the real screens ↓</a>
               </div>
             </div>
-            <figure className={styles.preview}>
-              <div className={styles.windowBar}><span>Inside SETU Track</span><span>Product walkthrough</span></div>
-              <TrackHeroMotion />
-              <figcaption className={styles.figcaption}><span>Actual app · sample data</span>
-                <a href={`${screenshotRoot}grid-v3.webp`}>View desktop <ArrowUpRight aria-hidden="true" size={13} /></a>
-                <a href={`${screenshotRoot}mobile-v3.webp`}>View mobile <ArrowUpRight aria-hidden="true" size={13} /></a>
-              </figcaption>
-            </figure>
+            <TrackWorkflowDemo />
           </div>
         </section>
 
@@ -115,6 +108,7 @@ export default function HomePage() {
           <p className={styles.kicker}>See the actual workflow</p>
           <h2 id="workflow-heading">One timesheet, start to finish.</h2>
           <p className={styles.workflowIntro}>From the first time entry to finance. These screens use sample data.</p>
+          <div className={styles.proofLinks}><a className={styles.textLink} href={`${screenshotRoot}track-overview-v3.mp4`}>Watch the 12-second walkthrough <ArrowUpRight aria-hidden="true" size={14} /></a><a className={styles.textLink} href={`${screenshotRoot}mobile-v3.webp`}>See the mobile timesheet <ArrowUpRight aria-hidden="true" size={14} /></a></div>
           <ol className={styles.steps}>
             {workflow.map((step) => (
               <li key={step.title}>
