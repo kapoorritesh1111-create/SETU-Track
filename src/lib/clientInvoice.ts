@@ -32,3 +32,4 @@ export function calculateInvoice(profile:InvoiceProfile, number:string, month:st
     amount:Math.round(hours*(rate||0)*100)/100,pendingHours,blockers};
 }
 export const money=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
+export const hasSetuInvoiceBrand=(issuer:string)=>issuer.trim().toLowerCase()==='setu groups llc';

@@ -5,7 +5,8 @@ import RequireOnboarding from '../../../components/auth/RequireOnboarding';
 import SetuPage from '../../../components/layout/SetuPage';
 import Button from '../../../components/ui/Button';
 import {supabase} from '../../../lib/supabaseBrowser';
-import {money,type InvoiceDraft} from '../../../lib/clientInvoice';
+import Image from "next/image";
+import {hasSetuInvoiceBrand,money,type InvoiceDraft} from '../../../lib/clientInvoice';
 import styles from './invoice.module.css';
 type VisibleInvoice=Omit<InvoiceDraft,'profile'>&{issuer:string;client:string;recipient:string};
 type Data={invoice:VisibleInvoice;issued:boolean;confirmation?:string};
@@ -53,7 +54,7 @@ function Invoice(){
   {!project&&<p>Select a project in Client Billing first.</p>}{busy&&<p role="status">Working on the invoice…</p>}
   {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
   {d&&<section className={styles.paper} aria-label="Invoice summary">
-   <header><div><p>{d.issuer}</p><h2>Invoice</h2></div><div><strong>{d.number}</strong><p>{data.issued?'Issued':'Draft · not for payment'}</p></div></header>
+   <header><div>{hasSetuInvoiceBrand(d.issuer)?<Image src="/brand/setu-groups-invoice.jpg" alt="SETU Groups" width={180} height={45} unoptimized />:<p>{d.issuer}</p>}<h2>Invoice</h2></div><div><strong>{d.number}</strong><p>{data.issued?'Issued':'Draft · not for payment'}</p></div></header>
    <div className={styles.details}><div><small>Billed to</small><strong>{d.client}</strong></div><div><small>Service period</small><strong>{d.start} to {d.end}</strong></div><div><small>Issue date</small><strong>{d.issue}</strong></div><div><small>Payment due</small><strong>{d.due}</strong></div></div>
    <dl className={styles.totals}><div><dt>Approved hours</dt><dd>{d.hours.toFixed(2)}</dd></div><div><dt>Contract rate</dt><dd>{money(d.rate)} / hour</dd></div><div><dt>Invoice total</dt><dd>{money(d.amount)} USD</dd></div></dl>
    {!data.issued&&<><p>{d.pendingHours.toFixed(2)} draft or submitted hours are not included in the invoice total.</p>{d.blockers.length>0&&<ul>{d.blockers.map(b=><li key={b}>{b}</li>)}</ul>}</>}
