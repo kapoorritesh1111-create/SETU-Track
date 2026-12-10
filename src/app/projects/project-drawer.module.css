@@ -1,0 +1,12 @@
+.budgetFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(78px, .6fr);
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .budgetFields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .budgetFields > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 360px) {
+  .budgetFields { grid-template-columns: minmax(0, 1fr); }
+}

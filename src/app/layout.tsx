@@ -37,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-theme="light" data-accent="custom" data-density="comfortable" data-radius="lg">
+    <html lang="en" data-theme="light" data-accent="track" data-density="comfortable" data-radius="lg">
       <body>
         <ThemeProvider>{children}</ThemeProvider>
       </body>

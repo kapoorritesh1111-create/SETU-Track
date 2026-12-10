@@ -2,6 +2,7 @@
 
 import { ReactNode, useEffect, useMemo, useRef } from "react";
 import { X } from "lucide-react";
+import styles from "./drawer.module.css";
 
 export type DrawerTab = { key: string; label: string; count?: number };
 
@@ -37,10 +38,14 @@ export default function Drawer(props: {
     return () => document.removeEventListener("keydown", onKey);
   }, [props.open, props.onClose]);
 
-  // Focus trap-lite: focus the drawer panel so keyboard users land inside the dialog.
   useEffect(() => {
     if (!props.open) return;
-    panelRef.current?.focus?.();
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = panelRef.current;
+    panel?.focus();
+    return () => {
+      if (previous?.isConnected && previous !== panel) previous.focus({ preventScroll: true });
+    };
   }, [props.open]);
 
   const hasTabs = (props.tabs?.length ?? 0) > 0 && !!props.onTabChange;
@@ -48,7 +53,7 @@ export default function Drawer(props: {
   const tabNodes = useMemo(() => {
     if (!hasTabs || !props.tabs) return null;
     return (
-      <div className="mwDrawerTabs" role="tablist" aria-label="Drawer tabs">
+      <div className={`mwDrawerTabs ${styles.tabs}`} role="tablist" aria-label="Drawer tabs">
         {props.tabs.map((t) => {
           const active = (props.activeTab ?? props.tabs?.[0]?.key) === t.key;
           return (
@@ -57,7 +62,7 @@ export default function Drawer(props: {
               type="button"
               role="tab"
               aria-selected={active}
-              className={"mwDrawerTab" + (active ? " mwDrawerTabActive" : "")}
+              className={`mwDrawerTab ${styles.tab}`}
               onClick={() => props.onTabChange?.(t.key)}
             >
               <span>{t.label}</span>
@@ -80,16 +85,16 @@ export default function Drawer(props: {
 
       <aside
         ref={panelRef}
-        className="mwPanel"
+        className={`mwPanel ${styles.panel}`}
         role="dialog"
         aria-modal="true"
         aria-label={props.title}
         tabIndex={-1}
         style={{ width: w }}
       >
-        <div className="mwPanelHeader">
+        <div className={`mwPanelHeader ${styles.header}`}>
           <div style={{ minWidth: 0 }}>
-            <div className="mwPanelTitle">{props.title}</div>
+            <div className={`mwPanelTitle ${styles.title}`}>{props.title}</div>
             {props.subtitle ? <div className="mwPanelSubtitle">{props.subtitle}</div> : null}
           </div>
 
@@ -103,9 +108,9 @@ export default function Drawer(props: {
 
         {tabNodes}
 
-        <div className="mwPanelBody">{props.children}</div>
+        <div className={`mwPanelBody ${styles.body}`}>{props.children}</div>
 
-        {props.footer ? <div className="mwPanelFooter">{props.footer}</div> : null}
+        {props.footer ? <div className={`mwPanelFooter ${styles.footer}`}>{props.footer}</div> : null}
       </aside>
     </>
   );

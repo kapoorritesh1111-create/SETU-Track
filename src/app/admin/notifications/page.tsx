@@ -34,17 +34,20 @@ export default function AdminNotificationsPage() {
   const { profile, userId, loading: profileLoading, error: profileError } = useProfile();
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const [exportWarning, setExportWarning] = useState(false);
   const [notifications, setNotifications] = useState<OpsNotification[]>([]);
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>("all");
   const [areaFilter, setAreaFilter] = useState<AreaFilter>("all");
-  const [range, setRange] = useState(monthRange());
+  const [range] = useState(monthRange);
 
-  const isManagerOrAdmin = profile?.role === "owner" || profile?.role === "admin" || profile?.role === "manager";
+  const isAdmin = profile?.role === "owner" || profile?.role === "admin";
+  const isManagerOrAdmin = isAdmin || profile?.role === "manager";
 
   async function load() {
     if (!profile?.org_id || !userId || !isManagerOrAdmin) return;
     setBusy(true);
     setError("");
+    setExportWarning(false);
 
     try {
       const contractorScopeQuery = supabase
@@ -72,8 +75,10 @@ export default function AdminNotificationsPage() {
         .from("payroll_runs")
         .select("id, period_start, period_end, status")
         .eq("org_id", profile.org_id)
+        .eq("period_start", range.start)
+        .eq("period_end", range.end)
         .order("created_at", { ascending: false })
-        .limit(6);
+        .limit(1);
 
       const [contractorResp, entryResp, budgetResp, runResp] = await Promise.all([
         contractorScopeQuery,
@@ -99,17 +104,38 @@ export default function AdminNotificationsPage() {
 
       const budgets = (budgetResp.data || []) as ProjectBudgetLite[];
       const runs = (runResp.data || []) as PayrollRun[];
-      const periodLocked = runs.some((run) => run.period_start === range.start && run.period_end === range.end && run.status === "locked");
+      const run = runs[0];
+      const periodLocked = !!run && ["locked", "closed", "paid"].includes(run.status);
+      let exportsCount = 1; // No finance handoff alert for managers or already-paid runs.
+      let exportHistoryUnavailable = false;
+      if (isAdmin && periodLocked && run.status !== "paid") {
+        const { data: receipts, error: receiptError } = await supabase
+          .from("export_events")
+          .select("id")
+          .eq("org_id", profile.org_id)
+          .eq("run_id", run.id)
+          .eq("period_start", range.start)
+          .eq("period_end", range.end)
+          .in("export_type", ["payroll_run_csv_summary", "payroll_run_csv_detail", "payroll_client_bundle", "payroll_pdf_summary", "payroll_pdf_detail", "payroll_csv_summary", "payroll_csv_detail"])
+          .limit(1);
+        exportHistoryUnavailable = !!receiptError;
+        if (!receiptError) exportsCount = receipts?.length ?? 0;
+      }
 
       const built = buildOpsNotifications({
         contractors: scopedContractors,
         rows: scopedEntries,
         budgets,
         periodLocked,
-        exportsCount: 0,
+        exportsCount,
       });
 
-      setNotifications(built);
+      setNotifications(built.map((signal) => {
+        if (signal.id === "missing-timesheets") return { ...signal, title: "Contractors with no logged time" };
+        if (signal.id === "export-readiness" && run?.id) return { ...signal, href: `/reports/payroll-runs/${run.id}` };
+        return signal;
+      }));
+      setExportWarning(exportHistoryUnavailable);
     } catch (e: any) {
       setError(e?.message || "Failed to load notifications.");
       setNotifications([]);
@@ -169,6 +195,7 @@ export default function AdminNotificationsPage() {
           <LoadingState title="Loading notifications" description="Building the current signal queue from payroll, approvals, projects, and people data." />
         ) : (
           <>
+            {exportWarning ? <div className="alert alertWarn" role="status">Could not verify payroll export history. Refresh to try again.</div> : null}
             <div className="analyticsKpis">
               <div className="setuMetricCard"><div className="setuMetricLabel">Open signals</div><div className="setuMetricValue">{summary.total}</div><div className="setuMetricHint">Shared operational queue for the active range.</div></div>
               <div className="setuMetricCard"><div className="setuMetricLabel">Needs attention</div><div className="setuMetricValue">{summary.attention}</div><div className="setuMetricHint">Critical and high-priority blockers first.</div></div>
@@ -187,7 +214,7 @@ export default function AdminNotificationsPage() {
 
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
                   {(["all", "critical", "high", "medium", "info"] as SeverityFilter[]).map((value) => (
-                    <button key={value} type="button" className={`pill ${severityFilter === value ? "ok" : ""}`} onClick={() => setSeverityFilter(value)}>
+                    <button key={value} type="button" className="pill" aria-pressed={severityFilter === value} style={severityFilter === value ? { background: "var(--primary-soft)", color: "var(--setu-text)" } : undefined} onClick={() => setSeverityFilter(value)}>
                       {value === "all" ? "All severities" : severityLabel(value as Exclude<SeverityFilter, "all">)}
                     </button>
                   ))}
@@ -195,7 +222,7 @@ export default function AdminNotificationsPage() {
 
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}>
                   {(["all", "payroll", "approvals", "projects", "people", "exports", "rates"] as AreaFilter[]).map((value) => (
-                    <button key={value} type="button" className={`pill ${areaFilter === value ? "ok" : ""}`} onClick={() => setAreaFilter(value)}>
+                    <button key={value} type="button" className="pill" aria-pressed={areaFilter === value} style={areaFilter === value ? { background: "var(--primary-soft)", color: "var(--setu-text)" } : undefined} onClick={() => setAreaFilter(value)}>
                       {value === "all" ? "All areas" : value}
                     </button>
                   ))}

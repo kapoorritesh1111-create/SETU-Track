@@ -467,7 +467,7 @@ function SetuTrackInner() {
                 })}
                 {!gridProjects.length && <tr><td colSpan={9}>No time logged yet. Find a project above, or choose Log time.</td></tr>}
               </tbody>
-              <tfoot><tr><th scope="row">Day total</th>{dates.map((d) => <td key={d}>{formatHours(totals[d] ?? 0)}</td>)}<td>{formatHours(weekHours)} h</td></tr></tfoot>
+              <tfoot><tr><th scope="row">Day total</th>{dates.map((d) => <td key={d}>{formatHours(totals[d] ?? 0)}</td>)}<td>{formatHours(weekHours)} h{futureHours > 0 && <small>Includes future drafts</small>}</td></tr></tfoot>
             </table>
           </div>}
           <div className={view === "days" ? styles.dayList : `${styles.mobileList} ${styles.dayList}`}>

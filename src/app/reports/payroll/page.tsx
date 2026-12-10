@@ -1,16 +1,19 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "../../../components/layout/AppShell";
 import Button from "../../../components/ui/Button";
 import MetaFooter from "../../../components/ui/MetaFooter";
+import ErrorState from "../../../components/ui/ErrorState";
+import { validDateRange } from "../../../lib/dateRanges";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import Drawer from "../../../components/ui/Drawer";
 import ExportReceiptDrawer from "../../../components/ui/ExportReceiptDrawer";
 import PayrollReportGuide from "../../../components/payroll/PayrollReportGuide";
 import { apiJson } from "../../../lib/api/client";
 import { buildRangeQuery, coercePreset } from "../../../lib/rangeQuery";
+import styles from "./PayrollReport.module.css";
 
 type PaymentStatus = "awaiting_export" | "awaiting_payment" | "paid";
 type ExportStatus = "not_generated" | "generated" | "linked";
@@ -173,6 +176,9 @@ function PayrollReportPageContent() {
   const [loading, setLoading] = useState(true);
   const [payload, setPayload] = useState<ApiPayload | null>(null);
   const [error, setError] = useState<string>("");
+  const [rowError, setRowError] = useState("");
+  const [appliedFilters, setAppliedFilters] = useState("");
+  const requestVersion = useRef(0);
 
   const [view, setView] = useState<ViewMode>("project");
   const [preset, setPreset] = useState<DatePreset>(initialPreset);
@@ -191,7 +197,14 @@ function PayrollReportPageContent() {
   const [selectedReceipt, setSelectedReceipt] = useState<Receipt | null>(null);
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
 
+  const validRange = preset !== "custom" || validDateRange(start, end);
+  const filterKey = JSON.stringify([preset, periodScope, projectId, personId, paymentStatus, exportStatus, query.trim(), preset === "custom" ? start : "", preset === "custom" ? end : ""]);
+  const filtersPending = appliedFilters !== filterKey;
+  const extraFilterCount = Number(!!projectId) + Number(!!personId) + Number(paymentStatus !== "all") + Number(exportStatus !== "all");
+
   async function load() {
+    if (!validRange) return;
+    const version = ++requestVersion.current;
     setLoading(true);
     setError("");
     try {
@@ -209,23 +222,28 @@ function PayrollReportPageContent() {
       if (query.trim()) params.set("q", query.trim());
 
       const json = await apiJson<ApiPayload>(`/api/payroll/summary?${params.toString()}`);
+      if (version !== requestVersion.current) return;
       setPayload(json);
+      setAppliedFilters(filterKey);
       if (json.range.preset === "custom") {
         setStart(json.range.start);
         setEnd(json.range.end);
       }
     } catch (e: any) {
+      if (version !== requestVersion.current) return;
       setPayload(null);
+      setAppliedFilters(filterKey);
       setError(e?.message || "Failed to load payroll report.");
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
   }
 
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preset, periodScope, projectId, personId, paymentStatus, exportStatus, view]);
+    return () => { requestVersion.current++; };
+  }, [preset, periodScope, projectId, personId, paymentStatus, exportStatus]);
 
   const trendMax = useMemo(() => {
     return Math.max(1, ...(payload?.trend || []).map((point) => point.amount));
@@ -242,18 +260,19 @@ function PayrollReportPageContent() {
 
   const budgetSignals = useMemo(() => {
     const projects = payload?.project_summary || [];
-    const budgeted = projects.filter((row) => Number(row.budget_amount || 0) > 0);
-    const overBudget = budgeted.filter((row) => Number(row.amount_variance || 0) > 0);
+    const budgeted = projects.filter((row) => Number(row.budget_amount || 0) > 0 || Number(row.budget_hours || 0) > 0);
+    const overBudget = budgeted.filter((row) => (Number(row.budget_hours || 0) > 0 && Number(row.hours_variance || 0) > 0) || (Number(row.budget_amount || 0) > 0 && row.currency === row.budget_currency && Number(row.amount_variance || 0) > 0));
     return {
       budgetedCount: budgeted.length,
       overBudgetCount: overBudget.length,
-      totalBudget: budgeted.reduce((sum, row) => sum + Number(row.budget_amount || 0), 0),
     };
   }, [payload]);
 
   async function togglePaid(row: RegisterRow, nextPaid: boolean) {
     if (!row.latest_project_export_id) return;
-    const note = window.prompt(nextPaid ? "Paid note (optional)" : "Reason for marking unpaid (optional)", row.paid_note || "") ?? "";
+    const note = window.prompt(nextPaid ? "Paid note (optional)" : "Reason for marking unpaid (optional)", row.paid_note || "");
+    if (note === null) return;
+    setRowError("");
     try {
       setBusyRowId(row.id);
       await apiJson(`/api/projects/${encodeURIComponent(row.project_id)}/exports/${encodeURIComponent(row.latest_project_export_id)}/paid`, {
@@ -262,7 +281,7 @@ function PayrollReportPageContent() {
       });
       await load();
     } catch (e: any) {
-      alert(e?.message || "Failed to update paid status.");
+      setRowError(e?.message || "Couldn’t update payment status.");
     } finally {
       setBusyRowId(null);
     }
@@ -270,7 +289,7 @@ function PayrollReportPageContent() {
 
   function exportCurrentView() {
     const data = payload?.register || [];
-    if (!data.length) return;
+    if (loading || !validRange || filtersPending || !data.length) return;
     const headers = ["project", "period_start", "period_end", "contractor_count", "hours", "gross_pay", "export_status", "payment_status"];
     const rows = data.map((row) => [
       row.project_name,
@@ -300,9 +319,9 @@ function PayrollReportPageContent() {
     <div className="setuHeaderActions">
       <Button variant="secondary" onClick={() => router.push(`/dashboard?${sharedQuery}`)}>Dashboard</Button>
       <Button variant="secondary" onClick={() => router.push(`/analytics?${sharedQuery}`)}>Analytics</Button>
-      <Button variant="secondary" onClick={() => void load()} disabled={loading}>Refresh</Button>
+      <Button variant="secondary" onClick={() => void load()} disabled={loading || !validRange}>Refresh</Button>
       <Button variant="secondary" onClick={() => router.push("/reports/payroll-runs")}>Open Payroll Runs</Button>
-      <Button onClick={exportCurrentView} disabled={!payload?.register?.length}>Export Current View</Button>
+      <Button onClick={exportCurrentView} disabled={loading || !validRange || filtersPending || !payload?.register?.length}>Export register CSV</Button>
     </div>
   );
 
@@ -312,12 +331,12 @@ function PayrollReportPageContent() {
       subtitle="Review hours and payroll by project or contractor."
       right={headerRight}
     >
-      <div className="setuReportPage">
+      <div className={`setuReportPage ${styles.page}`}>
         <div className="setuCommandHero" style={{ marginBottom: 0 }}>
           <div>
             <div className="setuSectionEyebrow">Connected workspace</div>
             <h2 className="setuCommandTitle">Review payroll by period</h2>
-            <p className="setuCommandText">Use Closed only for finalized payroll. Open + Closed includes provisional figures and is not a payment instruction.</p>
+            <p className="setuCommandText">Closed only shows whole finalized payroll runs that overlap the dates. Open + Closed also includes provisional figures. Neither view sends money.</p>
           </div>
           <div className="setuHeaderActions">
             <span className="pill">{payload?.range.start || start || "Range"} → {payload?.range.end || end || ""}</span>
@@ -345,8 +364,13 @@ function PayrollReportPageContent() {
           </div>
         </div>
 
-        <div className="setuFilterBar">
-          <div className="setuFilterGrid">
+        <div className={`setuFilterBar ${styles.filters}`}>
+          <div className={`setuSegmented ${styles.views}`} role="group" aria-label="Payroll report view">
+              <button className={view === "project" ? "segActive" : ""} aria-pressed={view === "project"} onClick={() => setView("project")}>By Project</button>
+              <button className={view === "contractor" ? "segActive" : ""} aria-pressed={view === "contractor"} onClick={() => setView("contractor")}>By Contractor</button>
+              <button className={view === "register" ? "segActive" : ""} aria-pressed={view === "register"} onClick={() => setView("register")}>Register</button>
+            </div>
+          <div className={`setuFilterGrid ${styles.primaryFilters}`}>
             <label className="setuField">
               <span>Date</span>
               <select className="input" value={preset} onChange={(e) => setPreset(e.target.value as DatePreset)}>
@@ -364,70 +388,75 @@ function PayrollReportPageContent() {
               </select>
             </label>
 
-            <label className="setuField">
-              <span>Project</span>
-              <select className="input" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-                <option value="">All visible projects</option>
-                {(payload?.options.projects || []).map((project) => (
-                  <option key={project.id} value={project.id}>{project.name}{project.includes_subprojects ? " (includes subprojects)" : ""}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="setuField">
-              <span>Contractor</span>
-              <select className="input" value={personId} onChange={(e) => setPersonId(e.target.value)}>
-                <option value="">All active workers</option>
-                {(payload?.options.people || []).map((person) => (
-                  <option key={person.id} value={person.id}>{person.name}{person.role ? ` • ${person.role}` : ""}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="setuField">
-              <span>Payment</span>
-              <select className="input" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
-                <option value="all">All</option>
-                <option value="awaiting_export">Awaiting export</option>
-                <option value="awaiting_payment">Awaiting payment</option>
-                <option value="paid">Paid</option>
-              </select>
-            </label>
-
-            <label className="setuField">
-              <span>Export</span>
-              <select className="input" value={exportStatus} onChange={(e) => setExportStatus(e.target.value)}>
-                <option value="all">All</option>
-                <option value="not_generated">Not generated</option>
-                <option value="generated">Generated</option>
-                <option value="linked">Linked</option>
-              </select>
-            </label>
           </div>
+
+          <details className={styles.additionalFilters}>
+            <summary>More filters{extraFilterCount ? ` (${extraFilterCount} active)` : ""}</summary>
+            <div className={`setuFilterGrid ${styles.extraFilters}`}>
+              <label className="setuField">
+                <span>Project</span>
+                <select className="input" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+                  <option value="">All visible projects</option>
+                  {(payload?.options.projects || []).map((project) => (
+                    <option key={project.id} value={project.id}>{project.name}{project.includes_subprojects ? " (includes subprojects)" : ""}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="setuField">
+                <span>Includes worker</span>
+                <select className="input" value={personId} onChange={(e) => setPersonId(e.target.value)}>
+                  <option value="">All active workers</option>
+                  {(payload?.options.people || []).map((person) => (
+                    <option key={person.id} value={person.id}>{person.name}{person.role ? ` • ${person.role}` : ""}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="setuField">
+                <span>Payment</span>
+                <select className="input" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
+                  <option value="all">All</option>
+                  <option value="awaiting_export">Awaiting export</option>
+                  <option value="awaiting_payment">Awaiting payment</option>
+                  <option value="paid">Paid</option>
+                </select>
+              </label>
+
+              <label className="setuField">
+                <span>Export</span>
+                <select className="input" value={exportStatus} onChange={(e) => setExportStatus(e.target.value)}>
+                  <option value="all">All</option>
+                  <option value="not_generated">Not generated</option>
+                  <option value="generated">Generated</option>
+                  <option value="linked">Linked</option>
+                </select>
+              </label>
+            </div>
+            {personId && <p className="muted">This filter shows full project payroll rows that include the selected worker.</p>}
+          </details>
 
           {preset === "custom" ? (
             <div className="setuCustomRangeRow">
               <label className="setuField"><span>Start</span><input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
               <label className="setuField"><span>End</span><input className="input" type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-              <Button variant="secondary" onClick={() => void load()}>Apply range</Button>
+              <Button variant="secondary" onClick={() => void load()} disabled={!validRange}>Apply range</Button>
             </div>
           ) : null}
 
           <div className="setuViewToolbar">
-            <div className="setuSegmented">
-              <button className={view === "project" ? "segActive" : ""} onClick={() => setView("project")}>By Project</button>
-              <button className={view === "contractor" ? "segActive" : ""} onClick={() => setView("contractor")}>By Contractor</button>
-              <button className={view === "register" ? "segActive" : ""} onClick={() => setView("register")}>Register</button>
-            </div>
-            <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search project, person, id, or period" />
-            <Button variant="secondary" onClick={() => void load()}>Run report</Button>
+            <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search payroll" placeholder="Search project, person, ID, or period" onKeyDown={(e) => { if (e.key === "Enter") void load(); }} />
+            <Button variant="secondary" onClick={() => void load()} disabled={!validRange}>Run report</Button>
           </div>
         </div>
 
-        {loading ? (
+        {rowError ? <ErrorState message={rowError} /> : null}
+        {!validRange ? <ErrorState message="Enter a start and end date. The end date can’t be before the start date." /> : loading ? (
           <div className="card cardPad"><div className="muted">Loading payroll report…</div></div>
+        ) : filtersPending ? (
+          <div className="card cardPad" role="status">Run the report to apply your updated dates or search.</div>
         ) : error ? (
-          <div className="card cardPad"><div>{error}</div></div>
+          <ErrorState message={error} onRetry={() => void load()} />
         ) : !payload || payload.register.length === 0 ? (
           <div className="card"><EmptyState title="No payroll data in current view" description="Try another date preset, include open periods, or clear project/contractor filters." /></div>
         ) : (
@@ -436,7 +465,7 @@ function PayrollReportPageContent() {
               <MetricCard label="Total payroll cost" value={money(payload.kpis.total_payroll_cost)} hint="Across the current filtered view." />
               <MetricCard label="Total hours" value={payload.kpis.total_hours.toFixed(2)} hint="Anyone with active time entries in scope." />
               <MetricCard label="Paid in view" value={money(payload.kpis.paid_amount)} hint={`${payload.kpis.paid_rows} paid rows currently visible.`} />
-              <MetricCard label="Needs export" value={String(payload.kpis.needs_export_count)} hint="Rows still awaiting first client export." />
+              <MetricCard label="Needs export" value={String(payload.kpis.needs_export_count)} hint="Rows still awaiting payroll export." />
               <MetricCard label="Budget coverage" value={String(budgetSignals.budgetedCount)} hint={budgetSignals.budgetedCount ? `${budgetSignals.overBudgetCount} project(s) over budget in view.` : "Add project budgets to activate variance tracking."} />
             </div>
 
@@ -460,7 +489,7 @@ function PayrollReportPageContent() {
                         <strong>{point.label}</strong>
                         <span>{money(point.amount)}</span>
                       </div>
-                      <div className="setuTrendTrack"><div className="setuTrendFill" style={{ width: `${Math.max(8, Math.round((point.amount / trendMax) * 100))}%` }} /></div>
+                      <div className="setuTrendTrack"><div className="setuTrendFill" style={{ width: `${Math.max(0, Math.round((point.amount / trendMax) * 100))}%` }} /></div>
                     </div>
                   ))}
                 </div>
@@ -486,7 +515,7 @@ function PayrollReportPageContent() {
                 </div>
 
                 {view === "project" ? (
-                  <div className="tableWrap">
+                  <div className="tableWrap" tabIndex={0} role="region" aria-label="Payroll by project table">
                     <table className="table">
                       <thead>
                         <tr>
@@ -504,11 +533,21 @@ function PayrollReportPageContent() {
                       <tbody>
                         {payload.project_summary.map((row) => (
                           <tr key={row.id}>
-                            <td><strong>{row.project_name}</strong><div className="muted">{row.project_id}</div></td>
+                            <td><strong title={row.project_id}>{row.project_name}</strong></td>
                             <td>{row.period_count}</td>
                             <td>{row.contractor_count}</td>
                             <td>{row.total_hours.toFixed(2)}</td>
                             <td><strong>{money(row.total_amount, row.currency)}</strong></td>
+                            <td>
+                              {row.budget_hours != null ? <div>{row.budget_hours.toFixed(2)}h</div> : null}
+                              {row.budget_amount != null ? <div>{money(row.budget_amount, row.budget_currency)}</div> : null}
+                              {row.budget_hours == null && row.budget_amount == null ? "—" : null}
+                            </td>
+                            <td>
+                              {row.hours_variance != null ? <div>{row.hours_variance > 0 ? "+" : ""}{row.hours_variance.toFixed(2)}h</div> : null}
+                              {row.amount_variance != null && row.currency === row.budget_currency ? <div>{row.amount_variance > 0 ? "+" : ""}{money(row.amount_variance, row.currency)}</div> : null}
+                              {row.budget_amount != null && row.currency !== row.budget_currency ? <span className="muted">Different currencies</span> : row.hours_variance == null && row.amount_variance == null ? "—" : null}
+                            </td>
                             <td><span className={pillClass(row.export_status)}>{statusLabel(row.export_status)}</span></td>
                             <td><span className={pillClass(row.payment_status)}>{statusLabel(row.payment_status)}</span></td>
                           </tr>
@@ -517,7 +556,7 @@ function PayrollReportPageContent() {
                     </table>
                   </div>
                 ) : view === "contractor" ? (
-                  <div className="tableWrap">
+                  <div className="tableWrap" tabIndex={0} role="region" aria-label="Payroll by contractor table">
                     <table className="table">
                       <thead>
                         <tr>
@@ -533,7 +572,7 @@ function PayrollReportPageContent() {
                       <tbody>
                         {payload.contractor_summary.map((row) => (
                           <tr key={row.id}>
-                            <td><strong>{row.person_name}</strong><div className="muted">{row.person_id}</div></td>
+                            <td><strong title={row.person_id}>{row.person_name}</strong></td>
                             <td>{row.role || "—"}</td>
                             <td>{row.project_count}</td>
                             <td>{row.total_hours.toFixed(2)}</td>
@@ -546,7 +585,7 @@ function PayrollReportPageContent() {
                     </table>
                   </div>
                 ) : (
-                  <div className="tableWrap">
+                  <div className="tableWrap" tabIndex={0} role="region" aria-label="Payroll register table">
                     <table className="table setuRegisterTable">
                       <thead>
                         <tr>
@@ -564,8 +603,7 @@ function PayrollReportPageContent() {
                         {payload.register.map((row) => (
                           <tr key={row.id}>
                             <td>
-                              <strong>{row.project_name}</strong>
-                              <div className="muted">{row.project_id}</div>
+                              <strong title={row.project_id}>{row.project_name}</strong>
                             </td>
                             <td>
                               {row.period_start} → {row.period_end}
@@ -587,7 +625,7 @@ function PayrollReportPageContent() {
                             <td>
                               <span className={pillClass(row.payment_status)}>{statusLabel(row.payment_status)}</span>
                               <div className="setuInlineMeta">
-                                <span className="setuMiniHint">{row.is_paid ? `Paid ${row.paid_at ? new Date(row.paid_at).toLocaleDateString() : ""}` : row.export_status === "not_generated" ? "Awaiting first export" : "Linked export not yet paid"}</span>
+                                <span className="setuMiniHint">{row.is_paid ? `Paid ${row.paid_at ? new Date(row.paid_at).toLocaleDateString() : "· date not recorded"}` : row.export_status === "not_generated" ? "Awaiting first export" : "Linked export not yet paid"}</span>
                                 {row.paid_note ? <span className="setuMiniHint">{row.paid_note}</span> : null}
                               </div>
                             </td>

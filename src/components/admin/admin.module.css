@@ -1,0 +1,48 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  margin-bottom: 16px;
+  max-width: 980px;
+  border: 1px solid var(--setu-border);
+  border-radius: 14px;
+  background: var(--setu-surface);
+}
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--setu-muted);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.tabs a:hover {
+  color: var(--setu-text);
+  border-color: var(--setu-border);
+}
+.tabs a[aria-current="page"] {
+  color: var(--setu-text);
+  border-color: var(--setu-border);
+  background: var(--primary-soft);
+  font-weight: 800;
+}
+.snapshotGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.metric {
+  padding: 12px;
+  border: 1px solid var(--setu-border);
+  border-radius: 12px;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .snapshotGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

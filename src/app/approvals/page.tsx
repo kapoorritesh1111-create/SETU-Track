@@ -3,7 +3,6 @@
 
 import RequireOnboarding from "../../components/auth/RequireOnboarding";
 import AppShell from "../../components/layout/AppShell";
-import { apiJson } from "../../lib/api/client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "../../lib/supabaseBrowser";
@@ -274,28 +273,29 @@ function ApprovalsInner() {
       setMsg("This pay period is locked. You can’t approve entries in this range.");
       return;
     }
-    if (!confirm(`Approve ${displayName(g.user_id, g.entries[0])} for week ${g.week_start} → ${g.week_end}?`)) return;
+    if (!profile || !confirm(`Approve the ${g.entries.length} displayed entries for ${displayName(g.user_id, g.entries[0])}?`)) return;
 
     setBusyKey(g.key);
     setMsg("");
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("time_entries")
         .update({ status: "approved" })
         .eq("user_id", g.user_id)
-        .gte("entry_date", g.week_start)
-        .lte("entry_date", g.week_end)
-        .eq("status", "submitted");
+        .eq("org_id", profile.org_id)
+        .in("id", g.entries.map((entry) => entry.id))
+        .eq("status", "submitted")
+        .select("id");
 
       if (error) {
         setMsg(error.message);
         return;
       }
 
-      // Remove from local queue
-      setEntries((prev) => prev.filter((x) => !(x.user_id === g.user_id && x.entry_date >= g.week_start && x.entry_date <= g.week_end)));
-      setMsg("Approved ✅");
+      const saved = new Set((data ?? []).map((row) => row.id));
+      setEntries((prev) => prev.filter((entry) => !saved.has(entry.id)));
+      setMsg(saved.size === g.entries.length ? "Approved." : `Approved ${saved.size} of ${g.entries.length} entries. Refresh the queue before trying again.`);
     } finally {
       setBusyKey("");
     }
@@ -307,7 +307,7 @@ function ApprovalsInner() {
   }
 
   async function confirmReject() {
-    if (!rejecting) return;
+    if (!rejecting || !profile) return;
 
     const g = rejecting;
     const rangeKey = `${g.week_start}__${g.week_end}`;
@@ -332,21 +332,23 @@ function ApprovalsInner() {
     setMsg("");
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("time_entries")
         .update({ status: "rejected", rejection_reason: reason })
         .eq("user_id", g.user_id)
-        .gte("entry_date", g.week_start)
-        .lte("entry_date", g.week_end)
-        .eq("status", "submitted");
+        .eq("org_id", profile.org_id)
+        .in("id", g.entries.map((entry) => entry.id))
+        .eq("status", "submitted")
+        .select("id");
 
       if (error) {
         setMsg(error.message);
         return;
       }
 
-      setEntries((prev) => prev.filter((x) => !(x.user_id === g.user_id && x.entry_date >= g.week_start && x.entry_date <= g.week_end)));
-      setMsg(`Rejected: ${name} ✅`);
+      const saved = new Set((data ?? []).map((row) => row.id));
+      setEntries((prev) => prev.filter((entry) => !saved.has(entry.id)));
+      setMsg(saved.size === g.entries.length ? `Returned to ${name}.` : `Returned ${saved.size} of ${g.entries.length} entries. Refresh the queue before trying again.`);
       setRejecting(null);
       setRejectReason("");
     } finally {
@@ -422,6 +424,7 @@ function ApprovalsInner() {
   const visibleGroups = useMemo(() => {
     if (scope === "stale") return groups.filter((group) => ((Date.now() - new Date(`${group.week_end}T00:00:00`).getTime()) / 86400000) > 2);
     if (scope === "overtime") return groups.filter((group) => groupTotalHours(group) > 60 || groupDaysSummary(group).some(([, hours]) => hours > 10));
+    if (scope === "context") return groups.filter((group) => group.entries.some((entry) => !String(entry.notes || "").trim()));
     if (scope === "locked") return groups.filter((group) => !!lockByRange[`${group.week_start}__${group.week_end}`]?.locked);
     return groups;
   }, [groups, scope, lockByRange]);
@@ -437,20 +440,27 @@ const selectedEntryIds = useMemo(() => {
 }, [visibleGroups, selectedGroups]);
 
 async function approveSelected() {
-  if (!selectedEntryIds.length) return;
+  if (!profile || !selectedEntryIds.length || !window.confirm(`Approve ${selectedEntryIds.length} selected entries?`)) return;
+  const approved = new Set<string>();
   try {
     setBusyKey("batch");
     setMsg("");
-    await apiJson("/api/approvals/batch-approve", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ entry_ids: selectedEntryIds }),
-    });
-    setSelectedGroups({});
-    setEntries((prev) => prev.filter((e) => !selectedEntryIds.includes(e.id)));
+    // Use the same row permissions and submitted-state guard as single approvals.
+    for (let i = 0; i < selectedEntryIds.length; i += 50) {
+      const { data, error } = await supabase.from("time_entries").update({ status: "approved" })
+        .eq("org_id", profile.org_id).eq("status", "submitted")
+        .in("id", selectedEntryIds.slice(i, i + 50)).select("id");
+      if (error) throw error;
+      for (const row of data ?? []) approved.add(row.id);
+    }
+    setMsg(approved.size === selectedEntryIds.length
+      ? `Approved ${approved.size} entries.`
+      : `Approved ${approved.size} of ${selectedEntryIds.length} entries. Refresh the queue before trying again.`);
   } catch (e: any) {
-    setMsg(e?.message || "Failed to approve selected");
+    setMsg(`Approved ${approved.size} of ${selectedEntryIds.length} entries. ${e?.message || "Try refreshing the queue."}`);
   } finally {
+    setEntries((prev) => prev.filter((entry) => !approved.has(entry.id)));
+    setSelectedGroups({});
     setBusyKey("");
   }
 }
@@ -654,30 +664,26 @@ useEffect(() => {
       </Drawer>
 
       <div className="setuQueueSummary">
-        <div className="setuMetricCard"><div className="setuMetricLabel">Queue items</div><div className="setuMetricValue">{queueSummary.totalGroups}</div><div className="setuMetricHint">{queueSummary.uniquePeople} people across pending approvals</div></div>
+        <div className="setuMetricCard"><div className="setuMetricLabel">Queue items</div><div className="setuMetricValue">{queueSummary.totalGroups}</div><div className="setuMetricHint">{queueSummary.uniquePeople} {queueSummary.uniquePeople === 1 ? "person" : "people"} across pending approvals</div></div>
         <div className="setuMetricCard"><div className="setuMetricLabel">Hours awaiting review</div><div className="setuMetricValue">{queueSummary.totalHours.toFixed(2)}</div><div className="setuMetricHint">Submitted work still pending manager signoff</div></div>
         <div className="setuMetricCard"><div className="setuMetricLabel">Locked ranges</div><div className="setuMetricValue">{queueSummary.lockedCount}</div><div className="setuMetricHint">Locked pay periods remain visible for context</div></div>
-        <div className="setuMetricCard"><div className="setuMetricLabel">Forecast blockers</div><div className="setuMetricValue">{approvalSignals.blockerCount}</div><div className="setuMetricHint">{approvalSignals.staleRows.length} stale rows • {approvalSignals.overtimeRows.length} long-hour days • {approvalSignals.missingTimesheets.length} missing</div></div>
+        <div className="setuMetricCard"><div className="setuMetricLabel">Review signals</div><div className="setuMetricValue">{approvalSignals.blockerCount}</div><div className="setuMetricHint">{approvalSignals.staleRows.length} stale rows • {approvalSignals.overtimeRows.length} long-hour days • {approvalSignals.missingTimesheets.length} missing</div></div>
       </div>
 
-      <div className="card cardPad" style={{ marginBottom: 14 }}>
-        <div className="setuCardHeaderRow" style={{ marginBottom: 12 }}>
-          <div>
-            <div className="setuSectionTitle" style={{ fontSize: 18 }}>Approval review priorities</div>
-            <div className="setuSectionHint">One action strip only: clear stale items first, then anomaly days, then missing context.</div>
-          </div>
+      <details className="card cardPad approvalsFilters" open={scope !== "all" ? true : undefined}>
+        <summary>Filter review priorities</summary>
+        <div className="setuActionRow">
+          <button type="button" className="btn btnSecondary btnSm" aria-pressed={scope === "all"} onClick={() => goScope("all")}>All approvals</button>
+          <button type="button" className="btn btnSecondary btnSm" aria-pressed={scope === "stale"} onClick={() => goScope("stale")}>Older submissions · {approvalSignals.staleRows.length}</button>
+          <button type="button" className="btn btnSecondary btnSm" aria-pressed={scope === "overtime"} onClick={() => goScope("overtime")}>Long-hour entries · {approvalSignals.overtimeRows.length}</button>
+          <button type="button" className="btn btnSecondary btnSm" aria-pressed={scope === "context"} onClick={() => goScope("context")}>Missing notes · {approvalSignals.missingNotesCount}</button>
+          <button type="button" className="btn btnSecondary btnSm" aria-pressed={scope === "locked"} onClick={() => goScope("locked")}>Locked · {exceptionSummary.locked}</button>
         </div>
-        <div className="setuFocusList">
-          <button className="setuFocusItem" onClick={() => goScope('stale')}><span>Review stale first</span><strong>{approvalSignals.staleRows.length}</strong></button>
-          <button className="setuFocusItem" onClick={() => goScope('overtime')}><span>Review anomaly days</span><strong>{approvalSignals.overtimeRows.length}</strong></button>
-          <button className="setuFocusItem" onClick={() => goScope('all')}><span>Check missing context</span><strong>{approvalSignals.missingNotesCount}</strong></button>
-          <button className="setuFocusItem" onClick={() => goScope('locked')}><span>Watch locked ranges</span><strong>{exceptionSummary.locked}</strong></button>
-        </div>
-      </div>
+      </details>
 
       {msg ? (
-        <div className="alert alertInfo">
-          <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>{msg}</pre>
+        <div className="alert alertInfo" role="status">
+          <p>{msg}</p>
         </div>
       ) : null}
 

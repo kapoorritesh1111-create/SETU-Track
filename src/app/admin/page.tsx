@@ -117,14 +117,15 @@ const pageRight = isAdmin ? (
 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string>("");
+  const [snapshotVersion, setSnapshotVersion] = useState(0);
 
   const canSend = useMemo(() => {
     if (!isValidEmail(email)) return false;
-    if (!fullName.trim()) return false;
+    if (fullName.trim().length < 2 || fullName.trim().length > 120) return false;
 
     if (inviteRole === "contractor") {
       if (!managerId) return false;
-      if (Number.isNaN(hourlyRate) || hourlyRate < 0) return false;
+      if (!Number.isFinite(hourlyRate) || hourlyRate <= 0) return false;
     }
 
     return true;
@@ -158,7 +159,7 @@ const pageRight = isAdmin ? (
       .from("projects")
       .select("id, name, is_active")
       .eq("org_id", profile.org_id)
-      .order("is_active", { ascending: false })
+      .eq("is_active", true)
       .order("name", { ascending: true })
       .then(({ data, error }) => {
         if (error) {
@@ -180,6 +181,7 @@ const pageRight = isAdmin ? (
 
   async function sendInvite(e: React.FormEvent) {
     e.preventDefault();
+    if (!canSend || busy) return;
     setMsg("");
     setBusy(true);
 
@@ -222,7 +224,8 @@ const pageRight = isAdmin ? (
       setInviteRole("contractor");
       setProjectIds([]);
       setProjectQuery("");
-      setDrawerOpen(false);
+      closeInvite();
+      setSnapshotVersion((current) => current + 1);
     } catch (err: any) {
       setMsg(err?.message || "Invite failed");
     } finally {
@@ -284,11 +287,11 @@ const pageRight = isAdmin ? (
   }
 
   return (
-    <AppShell title="Admin" right={pageRight} subtitle="Invite and manage access">
+    <AppShell title="Admin" right={pageRight} subtitle="Manage members and workspace access">
       <AdminTabs active="invite" />
 
       {/* ✅ Org snapshot */}
-      <OrgSnapshot />
+      <OrgSnapshot key={snapshotVersion} />
 
       {/* Header row */}
       <div className="card cardPad" style={{ maxWidth: 980, marginBottom: 12 }}>
@@ -303,8 +306,8 @@ const pageRight = isAdmin ? (
           
         </div>
 
-        {msg ? (
-          <div
+        {msg && !drawerOpen ? (
+          <div role="status"
             style={{
               marginTop: 12,
               padding: 10,
@@ -343,6 +346,7 @@ const pageRight = isAdmin ? (
         clearProjects={clearProjects}
         canSend={canSend}
         busy={busy}
+        error={drawerOpen && msg && !msg.includes("✅") ? msg : ""}
         onSend={sendInvite}
       />
     </AppShell>

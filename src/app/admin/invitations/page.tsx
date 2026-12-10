@@ -197,7 +197,7 @@ function InvitationsInner() {
   }
 
   async function cancelInvite(user_id: string) {
-    if (!confirm("Cancel this invitation? This will delete the invited user.")) return;
+    if (!confirm("Cancel this pending invitation? The unused invite and its assigned access will be removed.")) return;
 
     setBusyId(user_id);
     setMsg("");
@@ -236,7 +236,6 @@ function InvitationsInner() {
     return (
       <AppShell title="Invitations" subtitle="Admin only" right={pageRight}>
         <div style={{ maxWidth: 980 }}>
-          <AdminTabs active="invitations" />
           <div
             className="card cardPad"
             style={{ borderColor: "rgba(239,68,68,0.35)", background: "rgba(239,68,68,0.06)", marginTop: 12 }}
@@ -272,6 +271,7 @@ function InvitationsInner() {
             <div className="peopleSearch">
               <input
                 className="input"
+                aria-label="Search invitations"
                 placeholder="Search email or user ID…"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -283,6 +283,7 @@ function InvitationsInner() {
               <select
                 className="select"
                 value={status}
+                aria-label="Invitation status filter"
                 onChange={(e) => setStatus(e.target.value as InviteStatus)}
                 style={{ width: 170 }}
               >
@@ -400,7 +401,7 @@ function InvitationsInner() {
               },
               {
                 label: busyId === (r.email || "") ? "Working…" : "Copy invite link",
-                disabled: !r.email || busyId === (r.email || ""),
+                disabled: r.status !== "pending" || !r.email || !!busyId,
                 onSelect: async () => {
                   if (!r.email) return;
                   await copyInviteLink(r.email);
@@ -411,7 +412,7 @@ function InvitationsInner() {
                     {
                       label: busyId === r.id ? "Cancelling…" : "Cancel invitation",
                       danger: true,
-                      disabled: busyId === r.id,
+                      disabled: !!busyId,
                       onSelect: async () => {
                         await cancelInvite(r.id);
                       },

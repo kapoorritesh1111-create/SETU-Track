@@ -25,7 +25,7 @@ export async function GET(req: Request) {
       company_name: "",
       legal_name: "",
       logo_url: null,
-      accent_color: "#22C7BE",
+      accent_color: "track",
       invoice_header_json: {},
       invoice_footer_text: "",
       default_currency: "USD",
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const gate = await requireRole(req, ["admin"], "id, org_id, role");
+  const gate = await requireRole(req, ["owner", "admin"], "id, org_id, role");
   if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
 
   const body = await req.json().catch(() => ({}));
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     company_name: String(input.company_name ?? ""),
     legal_name: String(input.legal_name ?? ""),
     logo_url: input.logo_url ? String(input.logo_url) : null,
-    accent_color: String(input.accent_color ?? "#22C7BE"),
+    accent_color: String(input.accent_color ?? "track"),
     invoice_header_json: input.invoice_header_json ?? {},
     invoice_footer_text: String(input.invoice_footer_text ?? ""),
     default_currency: String(input.default_currency ?? "USD"),

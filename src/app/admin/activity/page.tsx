@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AdminTabs from "../../../components/admin/AdminTabs";
 import RequireOnboarding from "../../../components/auth/RequireOnboarding";
 import SetuPage from "../../../components/layout/SetuPage";
 import LoadingState from "../../../components/ui/LoadingState";
@@ -68,12 +69,13 @@ function AdminActivityInner() {
 
   return (
     <SetuPage title="Activity" subtitle="Audit, payroll, and export events across the workspace">
+      <AdminTabs active="activity" />
       {error ? <ErrorState message={error} onRetry={() => void (profile?.org_id ? getActivityData(supabase as any, profile.org_id).then(({ auditRows, exportRows, runRows }) => { setAuditRows(auditRows); setExportRows(exportRows); setRunRows(runRows); setError(""); }).catch((e: any) => setError(e?.message || "Failed to load activity.")) : null)} /> : null}
       <div className="setuKpiGrid" style={{ marginBottom: 16 }}>
         <div className="setuMetricCard"><div className="setuMetricLabel">Audit events</div><div className="setuMetricValue">{auditRows.length}</div><div className="setuMetricHint">Recent entity and payroll lifecycle events.</div></div>
         <div className="setuMetricCard"><div className="setuMetricLabel">Export events</div><div className="setuMetricValue">{exportRows.length}</div><div className="setuMetricHint">Client and payroll export history.</div></div>
-        <div className="setuMetricCard"><div className="setuMetricLabel">Payroll runs</div><div className="setuMetricValue">{runRows.length}</div><div className="setuMetricHint">Recent locked, paid, or voided snapshots.</div></div>
-        <div className="setuMetricCard"><div className="setuMetricLabel">Latest run amount</div><div className="setuMetricValue">{runRows[0] ? formatMoney(runRows[0].total_amount) : "—"}</div><div className="setuMetricHint">Latest payroll run from the timeline.</div></div>
+        <div className="setuMetricCard"><div className="setuMetricLabel">Payroll runs</div><div className="setuMetricValue">{runRows.length}</div><div className="setuMetricHint">Recent payroll runs and their current status.</div></div>
+        <div className="setuMetricCard"><div className="setuMetricLabel">Latest run amount</div><div className="setuMetricValue">{runRows[0] ? formatMoney(runRows[0].total_amount, runRows[0].currency || "USD") : "—"}</div><div className="setuMetricHint">Latest payroll run from the timeline.</div></div>
       </div>
       <div className="setuMiniTable" style={{ marginBottom: 16 }}>
         <div className="setuMiniRow"><span>Latest payroll status</span><strong>{runRows[0]?.status || "—"}</strong></div>
@@ -100,13 +102,13 @@ function AdminActivityInner() {
             </div>
           </section>
           <section className="setuSurfaceCard">
-            <div className="setuSectionLead"><div><div className="setuSectionTitle">Operations timeline</div><div className="setuSectionHint">Recent exports and payroll runs for release-grade operational review.</div></div></div>
+            <div className="setuSectionLead"><div><div className="setuSectionTitle">Operations timeline</div><div className="setuSectionHint">Recent exports and payroll runs.</div></div></div>
             <div className="setuMiniTable">
               {runRows.map((row) => (
                 <div className="setuMiniRow" key={`run-${row.id}`}>
                   <div>
                     <div style={{ fontWeight: 800 }}>Payroll run • {row.period_start} → {row.period_end}</div>
-                    <div className="muted" style={{ fontSize: 12 }}>{formatMoney(row.total_amount)} • {row.status || "open"}</div>
+                    <div className="muted" style={{ fontSize: 12 }}>{formatMoney(row.total_amount, row.currency || "USD")} • {row.status || "open"}</div>
                   </div>
                   <div className="muted" style={{ fontSize: 12 }}>{formatDateTime(row.created_at)}</div>
                 </div>

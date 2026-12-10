@@ -27,7 +27,7 @@ input.input {
   padding: 0 12px;
   border-radius: var(--control-radius, 12px);
   border: 1px solid var(--border, var(--setu-border));
-  background: #ffffff;
+  background: var(--setu-surface);
   color: var(--text, var(--setu-text));
   outline: none;
   box-shadow: none;
@@ -142,18 +142,18 @@ html[data-theme="dark"] select.input {
 }
 
 .btnPrimary {
-  background: linear-gradient(135deg, var(--setu-indigo-800), var(--setu-teal-500));
+  background: var(--workspace-action);
   border-color: transparent;
   color: #ffffff;
 }
 
 .btnPrimary:hover {
-  background: linear-gradient(135deg, var(--setu-indigo-700), var(--setu-cyan-500));
+  background: var(--workspace-action-hover);
   border-color: transparent;
 }
 
 .btnSecondary {
-  background: #ffffff;
+  background: var(--setu-surface);
   border-color: var(--border, var(--setu-border));
   color: var(--text, var(--setu-text));
 }

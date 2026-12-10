@@ -33,8 +33,7 @@ function lastDayOfMonth(d: Date) {
   return new Date(d.getFullYear(), d.getMonth() + 1, 0);
 }
 
-export function presetToRange(preset: Exclude<DatePreset, "custom">, weekStart: WeekStart = "sunday") {
-  const now = new Date();
+export function presetToRange(preset: Exclude<DatePreset, "custom">, weekStart: WeekStart = "sunday", now = new Date()) {
 
   if (preset === "current_week") {
     const s = startOfWeek(now, weekStart);
@@ -84,4 +83,8 @@ export function presetLabel(preset: DatePreset, start?: string, end?: string) {
     default:
       return "Period";
   }
+}
+
+export function validDateRange(start: string, end: string) {
+  return [start, end].every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date) && start <= end;
 }

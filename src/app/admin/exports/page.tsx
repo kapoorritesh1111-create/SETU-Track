@@ -48,6 +48,7 @@ function money(amount: number, currency = "USD") {
 export default function AdminExportsPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Row | null>(null);
 
@@ -117,12 +118,13 @@ export default function AdminExportsPage() {
 
   async function load() {
     setLoading(true);
+    setError("");
     try {
       const json = await apiJson<{ ok: boolean; exports?: Row[]; error?: string }>("/api/exports/list");
       if (!json?.ok) throw new Error(json?.error || "Failed to load exports.");
       setRows((json.exports || []) as Row[]);
-    } catch (e: any) {
-      console.error(e);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Please try again.");
       setRows([]);
     } finally {
       setLoading(false);
@@ -155,7 +157,7 @@ export default function AdminExportsPage() {
       <div style={{ maxWidth: 1280 }}>
         <AdminTabs active="exports" />
 
-        <div className="setuCompareGrid" style={{ marginTop: 12 }}>
+        {!error && !loading && <div className="setuCompareGrid" style={{ marginTop: 12 }}>
           <div className="setuCompareCard setuCompareCardPrimary">
             <div className="setuCompareLabel">Total receipts</div>
             <div className="setuCompareValue">{rows.length}</div>
@@ -176,13 +178,15 @@ export default function AdminExportsPage() {
             <div className="setuCompareValue">{totals.changed}</div>
             <div className="setuCompareMeta">Exports that differ from prior payloads</div>
           </div>
-        </div>
+        </div>}
 
         <div style={{ marginTop: 12 }}>
           {loading ? (
             <div className="card cardPad">
               <div className="muted">Loading…</div>
             </div>
+          ) : error ? (
+            <div role="alert" className="alert alertError">Could not load export history. {error}</div>
           ) : rows.length === 0 ? (
             <EmptyState title="No exports yet" description="Export receipts will appear here when you generate reports." />
           ) : (

@@ -7,7 +7,7 @@ const SELECT =
   "org_id, company_name, legal_name, logo_url, accent_color, invoice_header_json, invoice_footer_text, default_currency, updated_at, updated_by";
 
 export async function GET(req: Request) {
-  const gate = await requireRole(req, ["admin", "manager", "contractor"], "id, org_id, role");
+  const gate = await requireRole(req, ["owner", "admin", "manager", "contractor"], "id, org_id, role");
   if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
 
   const { data, error } = await gate.supa
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
       company_name: "",
       legal_name: "",
       logo_url: null,
-      accent_color: "#22C7BE",
+      accent_color: "track",
       invoice_header_json: {},
       invoice_footer_text: "",
       default_currency: "USD",

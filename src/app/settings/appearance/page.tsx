@@ -69,6 +69,7 @@ export default function AppearanceSettingsPage() {
   const [density, setDensity] = useState<Density>(initialPrefs.density);
   const [radius, setRadius] = useState<Radius>(initialPrefs.radius);
   const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ error: boolean; text: string } | null>(null);
 
   // IMPORTANT: when ui_prefs changes, update local state (refresh-safe)
   useEffect(() => {
@@ -92,19 +93,20 @@ export default function AppearanceSettingsPage() {
   async function save() {
     if (!profileAny?.id) return;
     setSaving(true);
-
-    const ui_prefs: UiPrefs = { theme, density, radius };
-
-    const { error } = await supabase.from("profiles").update({ ui_prefs }).eq("id", profileAny.id);
-
-    setSaving(false);
-
-    if (error) {
-      alert(error.message);
-      return;
+    setFeedback(null);
+    try {
+      const ui_prefs: UiPrefs = { theme, density, radius };
+      const { data, error } = await supabase.from("profiles").update({ ui_prefs }).eq("id", profileAny.id).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Your appearance settings were not saved.");
+      window.dispatchEvent(new Event("track:appearance-saved"));
+      await refresh?.();
+      setFeedback({ error: false, text: "Appearance settings saved." });
+    } catch (error) {
+      setFeedback({ error: true, text: error instanceof Error ? error.message : "Could not save your appearance settings." });
+    } finally {
+      setSaving(false);
     }
-
-    await refresh?.();
   }
 
   return (
@@ -124,25 +126,25 @@ export default function AppearanceSettingsPage() {
           </div>
 
           <div style={{ marginBottom: 12 }}>
-            <div className="muted" style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>
+            <label htmlFor="appearance-theme" className="muted" style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>
               Theme
-            </div>
-            <select className="input" value={theme} onChange={(e) => setTheme(e.target.value as ThemeMode)}>
+            </label>
+            <select id="appearance-theme" className="input" value={theme} onChange={(e) => setTheme(e.target.value as ThemeMode)}>
               <option value="light">Light</option>
               <option value="dark">Dark</option>
             </select>
           </div>
 
           <div className="alert alertInfo" style={{ marginTop: 12, marginBottom: 12 }}>
-            SETU TRACK now uses the brand palette from the official logo. Users can switch between light and dark mode without changing the product colors.
+            Theme, density and corner radius apply to your workspace. Your organization’s action color stays the same.
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12 }}>
             <div>
-              <div className="muted" style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>
+              <label htmlFor="appearance-density" className="muted" style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>
                 Density
-              </div>
-              <select className="input" value={density} onChange={(e) => setDensity(e.target.value as Density)}>
+            </label>
+              <select id="appearance-density" className="input" value={density} onChange={(e) => setDensity(e.target.value as Density)}>
                 <option value="comfortable">Comfortable</option>
                 <option value="compact">Compact</option>
               </select>
@@ -150,18 +152,19 @@ export default function AppearanceSettingsPage() {
           </div>
 
           <div style={{ marginTop: 12 }}>
-            <div className="muted" style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>
+            <label htmlFor="appearance-radius" className="muted" style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>
               Corner radius
-            </div>
-            <select className="input" value={radius} onChange={(e) => setRadius(e.target.value as Radius)}>
+            </label>
+            <select id="appearance-radius" className="input" value={radius} onChange={(e) => setRadius(e.target.value as Radius)}>
               <option value="md">Medium</option>
               <option value="lg">Large</option>
               <option value="xl">Extra Large</option>
             </select>
           </div>
 
+          {feedback && <div className={`alert ${feedback.error ? "alertError" : "alertInfo"}`} role={feedback.error ? "alert" : "status"} style={{ marginTop: 14 }}>{feedback.text}</div>}
           <div style={{ marginTop: 14, display: "flex", gap: 10 }}>
-            <button className="btn btnPrimary" onClick={save} disabled={saving || profLoading}>
+            <button className="btn btnPrimary" onClick={save} disabled={saving || profLoading || !profileAny?.id}>
               {saving ? "Saving..." : "Save"}
             </button>
           </div>

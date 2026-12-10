@@ -1,6 +1,7 @@
 // src/app/api/admin/invitations/route.ts
 import { NextResponse } from "next/server";
 import { requireRole } from "../../../../lib/api/gates";
+import { isPendingInvitation } from "../../../../lib/adminInvitation";
 
 function siteUrl() {
   return (
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
         const created_at = u.created_at || null;
         const last_sign_in_at = u.last_sign_in_at || null;
         const email_confirmed_at = u.email_confirmed_at || u.confirmed_at || null;
-        const status = last_sign_in_at || email_confirmed_at ? "active" : "pending";
+        const status = isPendingInvitation(u) ? "pending" : "active";
         return {
           id: u.id,
           email: u.email || "",
@@ -71,9 +72,17 @@ export async function POST(req: Request) {
     const user = (authList?.users ?? []).find((u: any) => String(u.email || "").toLowerCase() === email);
     if (!user) return NextResponse.json({ ok: false, error: "Invitation user not found" }, { status: 404 });
 
-    const { data: profile } = await gate.supa.from("profiles").select("org_id").eq("id", user.id).maybeSingle();
-    if (profile?.org_id !== gate.profile.org_id) {
+    const { data: profile, error: profileErr } = await gate.supa.from("profiles").select("org_id, role").eq("id", user.id).maybeSingle();
+    if (profileErr) return NextResponse.json({ ok: false, error: "Could not verify this invitation" }, { status: 400 });
+    if (!profile || profile.org_id !== gate.profile.org_id) {
       return NextResponse.json({ ok: false, error: "Invitation does not belong to this organization" }, { status: 403 });
+    }
+
+    if (profile.role === "owner" && gate.profile.role !== "owner") {
+      return NextResponse.json({ ok: false, error: "Only an owner can manage an owner invitation" }, { status: 403 });
+    }
+    if (!isPendingInvitation(user)) {
+      return NextResponse.json({ ok: false, error: "Only pending invitations have an invite link." }, { status: 409 });
     }
 
     const redirectTo = `${siteUrl()}/auth/callback`;
@@ -105,7 +114,7 @@ export async function DELETE(req: Request) {
 
     const { data: target, error: targetErr } = await gate.supa
       .from("profiles")
-      .select("id, org_id, role")
+      .select("id, org_id, role, onboarding_completed_at")
       .eq("id", user_id)
       .maybeSingle();
 
@@ -120,11 +129,26 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ ok: false, error: "You cannot cancel your own account" }, { status: 400 });
     }
 
-    await gate.supa.from("project_members").delete().eq("org_id", gate.profile.org_id).eq("user_id", user_id);
-    await gate.supa.from("time_entries").delete().eq("org_id", gate.profile.org_id).eq("user_id", user_id);
-    await gate.supa.from("profiles").delete().eq("org_id", gate.profile.org_id).eq("id", user_id);
+    const { data: identity, error: identityErr } = await gate.supa.auth.admin.getUserById(target.id);
+    if (identityErr || !identity?.user) {
+      return NextResponse.json({ ok: false, error: "Could not verify that this invitation is pending." }, { status: 409 });
+    }
+    if (target.onboarding_completed_at || !isPendingInvitation(identity.user)) {
+      return NextResponse.json({ ok: false, error: "Only unaccepted invitations can be cancelled." }, { status: 409 });
+    }
 
-    const { error } = await gate.supa.auth.admin.deleteUser(user_id);
+    // Invitation cleanup must not remove someone's work history. Verify there is no time before
+    // letting Auth remove an unused identity and its dependent onboarding data in one operation.
+    const { data: existingTime, error: timeErr } = await gate.supa
+      .from("time_entries")
+      .select("id")
+      .eq("user_id", target.id)
+      .limit(1);
+    if (timeErr || existingTime?.length) {
+      return NextResponse.json({ ok: false, error: "This invitation cannot be cancelled because the account has recorded time or could not be verified." }, { status: 409 });
+    }
+
+    const { error } = await gate.supa.auth.admin.deleteUser(target.id);
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
 
     return NextResponse.json({ ok: true });

@@ -30,6 +30,7 @@ export type ActivityPayrollRunRow = {
   period_end: string | null;
   status: string | null;
   total_amount: number | null;
+  currency: string | null;
 };
 
 export async function getActivityData(client: SupabaseClient, orgId: string) {
@@ -49,7 +50,7 @@ export async function getActivityData(client: SupabaseClient, orgId: string) {
 
   const runQuery = client
     .from("payroll_runs")
-    .select("id,created_at,period_start,period_end,status,total_amount")
+    .select("id,created_at,period_start,period_end,status,total_amount,currency")
     .eq("org_id", orgId)
     .order("created_at", { ascending: false })
     .limit(20);

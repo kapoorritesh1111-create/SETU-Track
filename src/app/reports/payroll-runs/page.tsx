@@ -8,7 +8,6 @@ import { useProfile } from "../../../lib/useProfile";
 import { SummaryBar } from "../../../components/ui/SummaryBar";
 import { StatCard } from "../../../components/ui/StatCard";
 import { StatusChip } from "../../../components/ui/StatusChip";
-import { TrustBlock } from "../../../components/ui/TrustBlock";
 import { CommandCard } from "../../../components/ui/CommandCard";
 import ActionMenu from "../../../components/ui/ActionMenu";
 import MetaFooter from "../../../components/ui/MetaFooter";
@@ -133,8 +132,11 @@ export default function PayrollRunsPage() {
 
     const totalRuns = runs.length;
     const totalHours = runs.reduce((a, r) => a + Number(r.total_hours || 0), 0);
-    const currency = runs[0]?.currency || "USD";
-    const totalAmount = runs.reduce((a, r) => a + Number(r.total_amount || 0), 0);
+    const totalsByCurrency = new Map<string, number>();
+    for (const row of runs) {
+      const currency = row.currency || "Unspecified currency";
+      totalsByCurrency.set(currency, (totalsByCurrency.get(currency) || 0) + Number(row.total_amount || 0));
+    }
     const lastClosed = [...runs]
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0]?.created_at;
 
@@ -143,7 +145,7 @@ export default function PayrollRunsPage() {
         <SummaryBar>
           <StatCard label="Runs" value={totalRuns} hint="Payroll records, not client payments" />
           <StatCard label="Total hours" value={totalHours.toFixed(2)} hint="Across all runs" />
-          <StatCard label="Total amount" value={`${currency} ${money(totalAmount)}`} hint="Across all runs" />
+          <StatCard label="Payroll total" value={[...totalsByCurrency].map(([currency, total]) => `${currency} ${money(total)}`).join(" · ") || "—"} hint={totalsByCurrency.size > 1 ? "Separate currency totals; no conversion" : "Across all runs"} />
           <StatCard
             label="Last closed"
             value={lastClosed ? new Date(lastClosed).toLocaleDateString() : "—"}
@@ -151,35 +153,8 @@ export default function PayrollRunsPage() {
           />
         </SummaryBar>
 
-        <div className="card cardPad payRunSummaryText">
-          <div>
-            <div className="label">Trust & audit</div>
-            <div style={{ marginTop: 6, fontWeight: 800, color: "var(--setu-indigo-900)" }}>
-              Runs are immutable snapshots generated when a pay period is locked. Use exports for audit-grade records.
-            </div>
-          </div>
-          <div className="payRunSummaryGrid">
-            <div className="payRunSummaryCard">
-              <div className="payRunSummaryLabel">Last refreshed</div>
-              <div className="payRunSummaryValue">{loadedAt ? new Date(loadedAt).toLocaleString() : "—"}</div>
-            </div>
-            <div className="payRunSummaryCard">
-              <div className="payRunSummaryLabel">Data scope</div>
-              <div className="payRunSummaryValue">Org-wide (admin)</div>
-            </div>
-            <div className="payRunSummaryCard">
-              <div className="payRunSummaryLabel">Exports</div>
-              <div className="payRunSummaryValue">Summary + Detail CSV</div>
-            </div>
-            <div className="payRunSummaryCard">
-              <div className="payRunSummaryLabel">Status model</div>
-              <div className="payRunSummaryValue">Locked → Paid</div>
-            </div>
-          </div>
-        </div>
-
         <CommandCard
-          title="Payroll runs"
+          title="Run history"
           subtitle="Closed payroll periods, payment records, and exports. Client payments are tracked separately."
           right={<div style={{ opacity: 0.75, fontSize: 12 }}>{runs.length} total</div>}
           className="paySection"
@@ -345,7 +320,7 @@ export default function PayrollRunsPage() {
 
   return (
     <RequireOnboarding>
-      <AppShell title="Payroll runs" subtitle="Audit-grade history of closed payroll periods">
+      <AppShell title="Run history" subtitle="Audit-grade history of closed payroll periods">
         {loading ? <div className="card cardPad">Loading…</div> : content}
       </AppShell>
     </RequireOnboarding>

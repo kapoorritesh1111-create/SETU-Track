@@ -18,7 +18,6 @@ import {
   Shield,
   LogOut,
   FileText,
-  CreditCard,
   Building2,
   ChartColumnBig,
   BellRing,
@@ -54,7 +53,7 @@ function initials(name?: string) {
 function roleLabel(role?: string) {
   if (!role) return "User";
   if (role === "owner") return "Owner";
-  if (role === "admin") return "Super Admin";
+  if (role === "admin") return "Workspace admin";
   if (role === "manager") return "Manager";
   if (role === "contractor") return "Contractor";
   return role;
@@ -113,8 +112,8 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
           { label: "Notifications", href: "/admin/notifications", icon: <BellRing size={16} />, hideIf: (r: string) => !["owner", "admin", "manager"].includes(r) },
           { label: "Activity", href: "/admin/activity", icon: <Shield size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
           { label: "Exports", href: "/admin/exports", icon: <Shield size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
-          { label: "Org Settings", href: "/admin/org-settings", icon: <Building2 size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
-          { label: "Billing", href: "/admin/billing", icon: <CreditCard size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
+          { label: "Workspace settings", href: "/admin/org-settings", icon: <Building2 size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
+          { label: "Workspace admin", href: "/admin", icon: <Users size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
         ],
       },
     ];
@@ -127,7 +126,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
 
   function isActive(href: string) {
     if (!pathname) return false;
-    if (href === "/dashboard") return pathname === "/dashboard";
+    if (href === "/dashboard" || href === "/admin") return pathname === href;
     return pathname === href || pathname.startsWith(href + "/");
   }
 

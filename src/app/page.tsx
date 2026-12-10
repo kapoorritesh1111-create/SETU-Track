@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import TrackHeroMotion from "./track-hero-motion";
 import TrackWorkspaceRedirect from "./track-workspace-redirect";
 import styles from "./track-marketing.module.css";
 
 const siteUrl = "https://www.setutrack.com/";
 const title = "SETU Track | Project time, approvals and payroll preparation";
 const description = "Log project hours, approve timesheets and export payroll-ready records in one workspace for project teams.";
-const socialImage = `${siteUrl}marketing/track-social.jpg`;
+const socialImage = `${siteUrl}marketing/track-social-v2.jpg`;
 const walkthrough = "mailto:hello@setugroups.com?subject=SETU%20Track%20walkthrough&body=Hi%20SETU%20Groups%2C%0A%0AI%E2%80%99d%20like%20to%20see%20how%20SETU%20Track%20could%20work%20for%20our%20team.%0A%0ACompany%3A%20%0ATeam%20size%3A%20%0AWhat%20we%20want%20to%20improve%3A%20";
 
 export const metadata: Metadata = {
@@ -23,22 +24,21 @@ export const metadata: Metadata = {
 };
 
 const screenshotRoot = "/marketing/workflow/";
-const approvalQueue = "manager-review.png";
 const workflow = [
   {
-    number: "01", title: "Log time", text: "A contractor records 7.50 hours against the Harbor Modernization project and submits the timesheet.",
-    screenshot: "timesheet-logged.png", width: 2524, height: 512, crop: "cropLog",
-    alt: "Time entry for Harbor Modernization with 7.50 hours recorded.",
+    title: "Log project time", text: "Pick a project and date, save a draft, then review and submit the week. On mobile, open the day you want to work on.",
+    screenshot: "grid-v2.webp", width: 1120, height: 680,
+    alt: "Weekly project timesheet with a date selected and the time-entry editor open.",
   },
   {
-    number: "02", title: "Approve hours", text: "The reviewer approves the entry. The contractor can see that those same 7.50 hours are now approved.",
-    screenshot: "timesheet-approved.png", width: 2524, height: 512, crop: "cropApproved",
-    alt: "The same timesheet line is locked and marked Approved.",
+    title: "Review submitted hours", text: "Managers see submissions for their team in one approval queue. They can review an entry before approving or sending it back.",
+    screenshot: "review-v2.webp", width: 1120, height: 680,
+    alt: "SETU Track Approvals workspace showing a synthetic submission ready for review.",
   },
   {
-    number: "03", title: "Prepare payroll", text: "The payroll register shows the same 7.50 hours in a closed period, ready for finance to review and export.",
-    screenshot: "payroll-register.png", width: 1528, height: 516, crop: "cropRegister",
-    alt: "The closed payroll register lists Morgan Reed and 7.50 hours for Harbor Modernization.",
+    title: "Prepare payroll", text: "Finance reviews the payroll report and exports records. Client invoices are a separate workflow.",
+    screenshot: "payroll-v2.webp", width: 1120, height: 680,
+    alt: "SETU Track payroll workspace with sample payroll periods.",
   },
 ] as const;
 
@@ -93,24 +93,19 @@ export default function HomePage() {
           <div className={`${styles.wrap} ${styles.heroGrid}`}>
             <div className={styles.heroText}>
               <p className={styles.kicker}>Time tracking for project teams</p>
-              <h1 id="track-heading"><span>Project hours,</span>{" "}<span>ready for payroll.</span></h1>
+              <h1 id="track-heading"><span>Log project time.</span>{" "}<span>Keep approvals simple.</span></h1>
               <p className={styles.lead}>Give contractors a place to log time, managers a clear approval queue, and finance a record of what’s ready to export.</p>
               <div className={styles.actions}>
                 <WalkthroughLink />
-                <a className={styles.textLink} href="#workflow">Follow one timesheet</a>
+                <a className={styles.textLink} href="#workflow">See how it works</a>
               </div>
             </div>
             <figure className={styles.preview}>
-              <div className={styles.windowBar}><span>Inside SETU Track</span><span>Approval queue</span></div>
-              <div className={styles.heroProof}>
-                <p className={styles.heroProofLabel}>Harbor Modernization</p>
-                <h2>7.50 hours, ready to approve.</h2>
-                <div className={`${styles.proofCrop} ${styles.cropHero}`}>
-                  <Image src={`${screenshotRoot}${approvalQueue}`} alt="Actual SETU Track approval detail with sample worker Morgan Reed and status Ready." width={2524} height={628} priority unoptimized />
-                </div>
-              </div>
-              <figcaption className={styles.figcaption}><span>Actual app · sample data on a simulated backend</span>
-                <a href={`${screenshotRoot}${approvalQueue}`} aria-label="Full screenshot: approval queue">Full screenshot <ArrowUpRight aria-hidden="true" size={13} /></a>
+              <div className={styles.windowBar}><span>Inside SETU Track</span><span>Product walkthrough</span></div>
+              <TrackHeroMotion />
+              <figcaption className={styles.figcaption}><span>Actual app · sample data</span>
+                <a href={`${screenshotRoot}grid-v2.webp`}>View desktop <ArrowUpRight aria-hidden="true" size={13} /></a>
+                <a href={`${screenshotRoot}mobile-v2.webp`}>View mobile <ArrowUpRight aria-hidden="true" size={13} /></a>
               </figcaption>
             </figure>
           </div>
@@ -119,14 +114,14 @@ export default function HomePage() {
         <section id="workflow" className={`${styles.wrap} ${styles.workflow}`} aria-labelledby="workflow-heading">
           <p className={styles.kicker}>See the actual workflow</p>
           <h2 id="workflow-heading">One timesheet, start to finish.</h2>
-          <p className={styles.workflowIntro}>Follow the same 7.50 hours through the app. These screenshots use sample data.</p>
+          <p className={styles.workflowIntro}>From the first time entry to finance. These screens use sample data.</p>
           <ol className={styles.steps}>
             {workflow.map((step) => (
-              <li key={step.number}>
-                <div className={styles.stepHeading}><span className={styles.stepNumber} aria-hidden="true">{step.number}</span><h3>{step.title}</h3></div>
+              <li key={step.title}>
+                <div className={styles.stepHeading}><h3>{step.title}</h3></div>
                 <p>{step.text}</p>
                 <figure className={styles.stepFigure}>
-                  <div className={`${styles.proofCrop} ${styles[step.crop]}`}>
+                  <div className={`${styles.proofCrop} `}>
                     <Image src={`${screenshotRoot}${step.screenshot}`} width={step.width} height={step.height} alt={step.alt} unoptimized />
                   </div>
                   <figcaption><a href={`${screenshotRoot}${step.screenshot}`} aria-label={`Full screenshot: ${step.title.toLowerCase()}`}>Full screenshot <ArrowUpRight aria-hidden="true" size={13} /></a></figcaption>

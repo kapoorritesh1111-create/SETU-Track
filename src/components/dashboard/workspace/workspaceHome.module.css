@@ -4,7 +4,7 @@
   --work-faint: #edf3ed;
   --work-border: #dce7dd;
   --work-surface: #fff;
-  --work-primary: #21634d;
+  --work-primary: var(--workspace-action);
   --work-amber: #76491c;
   --work-amber-bg: #f9eedb;
   background: var(--work-surface); color: var(--work-ink); border: 1px solid var(--work-border);
@@ -12,7 +12,7 @@
 }
 :global(html[data-theme="dark"]) .workspace {
   --work-ink: #edf6ef; --work-copy: #c1d6c8; --work-faint: #233d34;
-  --work-border: #365144; --work-surface: #172c25; --work-primary: #21634d;
+  --work-border: #365144; --work-surface: #172c25; --work-primary: var(--workspace-action);
   --work-amber: #f4d4ad; --work-amber-bg: #493621;
 }
 .switcher {
@@ -23,7 +23,7 @@
   min-height: 42px; border: 0; border-radius: 9px; background: transparent; color: var(--setu-text);
   padding-inline: 1rem; font-weight: 730;
 }
-.switcher button[aria-pressed="true"] { background: #21634d; color: #fff; }
+.switcher button[aria-pressed="true"] { background: var(--workspace-action); color: #fff; }
 .title { color: var(--work-ink); font: 500 clamp(1.8rem, 4vw, 3rem)/1.12 Georgia, "Times New Roman", serif; letter-spacing: -.028em; }
 .stamp { display: flex; align-items: center; gap: .45rem; font-size: .83rem; color: var(--work-copy); font-weight: 680; margin-bottom: .65rem; }
 .description, .loading { color: var(--work-copy); margin-top: .5rem; font-size: .96rem; line-height: 1.5; }
@@ -43,7 +43,7 @@
 .primary { background: var(--work-primary); color: #fff; }
 .secondary { background: var(--work-faint); color: var(--work-ink); border: 1px solid var(--work-border); }
 .textLink { color: var(--work-ink); padding-inline: .35rem; }
-.primary:hover { background: #194f3d; }
+.primary:hover { background: var(--workspace-action-hover); }
 .secondary:hover, .textLink:hover { text-decoration: underline; }
 .attention { list-style: none; display: grid; gap: .55rem; padding: 0; margin: 1.1rem 0 0; max-width: 54rem; }
 .attentionRow { display: grid; grid-template-columns: 2.2rem minmax(0,1fr) auto; gap: .8rem; align-items: center; padding: .7rem .9rem; border: 1px solid var(--work-border); border-radius: 11px; min-height: 58px; }

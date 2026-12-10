@@ -293,21 +293,9 @@ export default function MyProfilePage() {
             </div>
           ) : null}
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "240px 1fr",
-              minHeight: 520,
-            }}
-          >
+          <div className="profileSettingsLayout">
             {/* Left menu */}
-            <div
-              style={{
-                borderRight: "1px solid var(--border)",
-                background: "rgba(255,255,255,0.65)",
-                padding: 12,
-              }}
-            >
+            <nav aria-label="Profile sections" className="profileSettingsMenu">
               <div className="muted" style={{ fontSize: 11, fontWeight: 950, letterSpacing: "0.08em" }}>
                 PROFILE
               </div>
@@ -321,7 +309,8 @@ export default function MyProfilePage() {
                       key={it.id}
                       type="button"
                       onClick={() => it.enabled && setSection(it.id)}
-                      className={active ? "mwSideItem mwSideItemActive" : "mwSideItem"}
+                      className="profileSettingsTab"
+                      aria-pressed={active}
                       style={{
                         display: "flex",
                         gap: 10,
@@ -339,10 +328,10 @@ export default function MyProfilePage() {
                   );
                 })}
               </div>
-            </div>
+            </nav>
 
             {/* Right panel */}
-            <div style={{ padding: 16 }}>
+            <div className="profileSettingsPanel">
               {/* Header card */}
               <div className="card cardPad">
                 <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
@@ -499,7 +488,7 @@ export default function MyProfilePage() {
                         )}
                       </FormField>
 
-                      <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                      <div className="grid profileSettingsFields">
                         <FormField label="ZIP" helpText="If entered, City & State will auto-fill (USA)." helpMode="tooltip">
                           {({ id, describedBy }) => (
                             <input
@@ -536,7 +525,7 @@ export default function MyProfilePage() {
                         </FormField>
                       </div>
 
-                      <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                      <div className="grid profileSettingsFields">
                         <FormField label="City" helpText="Auto-fills from ZIP in the USA." helpMode="tooltip">
                           {({ id, describedBy }) => (
                             <input

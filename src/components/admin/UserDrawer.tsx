@@ -276,7 +276,7 @@ export default function UserDrawer({
                   >
                     <option value="contractor">Contractor</option>
                     <option value="manager">Manager</option>
-                    <option value="admin">Super Admin</option>
+                    <option value="admin">Workspace admin</option>
                     <option value="owner" disabled={!canManageOwners}>Owner</option>
                   </select>
                 )}

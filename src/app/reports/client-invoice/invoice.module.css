@@ -21,8 +21,8 @@
 .details dt{color:var(--setu-muted);font-size:.8rem}.details dd{margin:3px 0 0;font-size:.86rem;font-weight:650}
 .total{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px;border-top:1px solid var(--setu-border);padding:12px 0 0;margin-top:10px;font-size:.86rem;color:var(--setu-muted)}
 .total strong{color:var(--setu-text);font-size:1.28rem}
-.primaryLink{display:inline-flex;align-items:center;min-height:42px;background:#1c583f;color:#fff!important;border:1px solid #1c583f;border-radius:8px;padding:7px 13px;text-decoration:none;font-size:.88rem;font-weight:750}
-.primaryLink:hover{background:#174831}.primaryLink:focus-visible,.textLink:focus-visible{outline:2px solid #19815d;outline-offset:3px}
+.primaryLink{display:inline-flex;align-items:center;min-height:42px;background:var(--workspace-action);color:#fff!important;border:1px solid var(--workspace-action);border-radius:8px;padding:7px 13px;text-decoration:none;font-size:.88rem;font-weight:750}
+.primaryLink:hover{background:var(--workspace-action-hover)}.primaryLink:focus-visible,.textLink:focus-visible{outline:2px solid var(--workspace-focus);outline-offset:3px}
 .pdfHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .issuedLabel,.draftLabel{border-radius:100px;font-size:.72rem;font-weight:750;padding:6px 9px}.issuedLabel{color:#173e2f;background:#e8f3eb}.draftLabel{color:#513713;background:#faf0df}
 .emptyPreview,.pdfFrame{display:block;width:100%;border:1px solid var(--setu-border);border-radius:9px;margin:16px 0;background:var(--setu-bg)}

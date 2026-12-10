@@ -14,7 +14,7 @@ type Density = "comfortable" | "compact";
 type Radius = "md" | "lg" | "xl";
 
 // Accent presets supported by globals.css
-type AccentPreset = "blue" | "indigo" | "emerald" | "rose" | "slate" | "custom";
+type AccentPreset = "track" | "blue" | "indigo" | "emerald" | "rose" | "slate" | "custom";
 
 export type UiPrefs = {
   theme: Mode;
@@ -67,8 +67,8 @@ function normalizeOrgAccent(accentColor: string): { kind: AccentPreset; hex?: st
   if (v === "blue" || v === "indigo" || v === "emerald" || v === "rose" || v === "slate") {
     return { kind: v };
   }
-  if (isHexColor(v)) return { kind: "custom", hex: v };
-  return { kind: "blue" };
+  if (isHexColor(v)) return { kind: "custom", hex: v.startsWith("#") ? v : `#${v}` };
+  return { kind: "track" };
 }
 
 async function fetchOrgSettings(accessToken: string): Promise<OrgSettings | null> {
@@ -81,26 +81,39 @@ async function fetchOrgSettings(accessToken: string): Promise<OrgSettings | null
 }
 
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { profile } = useProfile();
+  const { profile, refresh } = useProfile();
   const [org, setOrg] = useState<OrgSettings | null>(null);
 
-  // pull org settings (branding tokens) once authenticated
+  // Stay in sync after an organization settings save, and ignore late responses.
   useEffect(() => {
+    let version = 0;
     let alive = true;
-
-    (async () => {
-      const session = (await supabase.auth.getSession()).data.session;
-      if (!session?.access_token) return;
-
-      const settings = await fetchOrgSettings(session.access_token);
-      if (!alive) return;
-      setOrg(settings);
-    })();
-
+    setOrg(null);
+    const refreshOrg = async () => {
+      const current = ++version;
+      try {
+        if (!profile?.org_id) return;
+        const session = (await supabase.auth.getSession()).data.session;
+        if (!session?.access_token) return;
+        const settings = await fetchOrgSettings(session.access_token);
+        if (alive && current === version && settings?.org_id === profile.org_id) setOrg(settings);
+      } catch {
+        // Offline or interrupted requests retain the currently displayed accent.
+      }
+    };
+    void refreshOrg();
+    window.addEventListener("track:org-settings-saved", refreshOrg);
     return () => {
       alive = false;
+      window.removeEventListener("track:org-settings-saved", refreshOrg);
     };
-  }, [profile?.org_id]);
+  }, [profile?.id, profile?.org_id]);
+
+  useEffect(() => {
+    const reload = () => { void refresh(); };
+    window.addEventListener("track:appearance-saved", reload);
+    return () => window.removeEventListener("track:appearance-saved", reload);
+  }, [refresh]);
 
   const prefs = useMemo(() => normalizePrefs(profile?.ui_prefs), [profile?.ui_prefs]);
 
@@ -113,25 +126,29 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     root.dataset.radius = prefs.radius;
 
     // Accent is org-controlled
-    const orgAccent = normalizeOrgAccent(org?.accent_color || "blue");
+    const orgAccent = normalizeOrgAccent(org?.accent_color || "track");
     root.dataset.accent = orgAccent.kind;
 
-    // Apply custom brand color when needed
+    const actionColor = (hex: string) => {
+      // Check white-label contrast before using a custom accent on a button.
+      const luminance = (value: string) => [1, 3, 5].map((i) => {
+        const c = Number.parseInt(value.slice(i, i + 2), 16) / 255;
+        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+      }).reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
+      let color = hex;
+      while (1.05 / (luminance(color) + .05) < 4.5) color = darkenHex(color, .12);
+      return color;
+    };
     if (orgAccent.kind === "custom" && orgAccent.hex) {
-      root.style.setProperty("--primary", orgAccent.hex);
-      root.style.setProperty("--primary-600", darkenHex(orgAccent.hex, 0.12));
-      root.style.setProperty("--primary-soft", `${orgAccent.hex}1A`); // ~10% alpha
-      root.style.setProperty("--primary-ring", `${orgAccent.hex}29`); // ~16% alpha
+      const action = actionColor(orgAccent.hex);
+      root.style.setProperty("--workspace-action", action);
+      root.style.setProperty("--workspace-action-hover", darkenHex(action, .16));
     } else {
-      // clear any prior custom overrides
-      root.style.removeProperty("--primary");
-      root.style.removeProperty("--primary-600");
-      root.style.removeProperty("--primary-soft");
-      root.style.removeProperty("--primary-ring");
+      root.style.removeProperty("--workspace-action");
+      root.style.removeProperty("--workspace-action-hover");
     }
-
-    // org metadata for UI (optional; safe)
     if (org?.company_name) root.style.setProperty("--org-company", JSON.stringify(org.company_name));
+    else root.style.removeProperty("--org-company");
   }, [prefs.theme, prefs.density, prefs.radius, org?.accent_color, org?.company_name]);
 
   return <>{children}</>;

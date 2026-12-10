@@ -1,10 +1,10 @@
 .workspace {
-  --week-surface: var(--panel, #fff);
-  --week-bg: var(--panel-soft, #f3f6f2);
-  --week-line: var(--line, #dfe8e1);
-  --week-text: var(--text, #142c27);
-  --week-muted: var(--muted, #4f635b);
-  --week-accent: var(--accent, #21634d);
+  --week-surface: var(--setu-surface);
+  --week-bg: var(--workspace-soft);
+  --week-line: var(--setu-border);
+  --week-text: var(--setu-text);
+  --week-muted: var(--setu-muted);
+  --week-accent: var(--workspace-focus);
   --week-soft: color-mix(in srgb, var(--week-accent) 15%, var(--week-surface));
   display:grid; gap:16px; min-width:0; color:var(--week-text);
 }
@@ -13,7 +13,7 @@
 }
 .navigation,.actions,.projectActions,.weekStats {justify-content:flex-start}
 .toolbar {padding:0 0 2px;align-items:flex-start}
-.workspace .primary {background:#21634d;color:#fff;border-color:#21634d}
+.workspace .primary {background:var(--workspace-action);color:var(--workspace-on-action);border-color:var(--workspace-action)}
 .workspace :is(button,input,select,summary,textarea):focus-visible {outline:2px solid var(--week-accent);outline-offset:3px}
 .summary {display:grid;gap:12px;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:16px 18px;border-radius:14px;border:1px solid var(--week-line);background:var(--week-surface);}
 .summary strong {font-size:1.15rem}
@@ -81,3 +81,5 @@
  .form input,.form select,.form textarea,.search input {font-size:16px}
  .toolbar {display:grid}
 }
+
+.workspace .primary:hover {background:var(--workspace-action-hover)}

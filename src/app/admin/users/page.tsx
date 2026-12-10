@@ -40,8 +40,8 @@ export default function AdminUsersPage() {
 
   return (
     <RequireOnboarding>
-      <AppShell title="User management" subtitle="Admin directory (Users)" right={pageRight}>
-        <AdminTabs active="users" />
+      <AppShell title="Members" subtitle="Manage people, roles and project access." right={pageRight}>
+        {isAdmin ? <AdminTabs active="users" /> : null}
         {isAdmin ? <UsersDirectory /> : <AdminOnly />}
       </AppShell>
     </RequireOnboarding>
@@ -219,7 +219,7 @@ function UsersDirectory() {
               >
                 <option value="all">All roles</option>
                 <option value="owner">Owner</option>
-                <option value="admin">Super Admin</option>
+                <option value="admin">Workspace admin</option>
                 <option value="manager">Manager</option>
                 <option value="contractor">Contractor</option>
               </select>
@@ -349,7 +349,7 @@ function UsersDirectory() {
               </div>
             ),
           },
-          { key: "role", header: "Role", width: 140, cell: (r) => <span style={{ fontWeight: 900 }}>{r.role === "owner" ? "Owner" : r.role === "admin" ? "Super Admin" : r.role === "manager" ? "Manager" : "Contractor"}</span> },
+          { key: "role", header: "Role", width: 140, cell: (r) => <span style={{ fontWeight: 900 }}>{r.role === "owner" ? "Owner" : r.role === "admin" ? "Workspace admin" : r.role === "manager" ? "Manager" : "Contractor"}</span> },
           {
             key: "manager",
             header: "Manager",

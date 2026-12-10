@@ -20,6 +20,7 @@ import { StatCard } from "../../components/ui/StatCard";
 import { presetLabel, presetToRange, type DatePreset } from "../../lib/dateRanges";
 import { formatMoney, formatDateRange } from "../../lib/format";
 import { scopedProjectIds } from "../../lib/clientBilling";
+import projectStyles from "./project-drawer.module.css";
 import { getProjectRiskSummary } from "../../lib/opsNotifications";
 
 type WeekStart = "sunday" | "monday";
@@ -61,6 +62,20 @@ type DrawerMember = {
   full_name: string | null;
   role: string | null;
 };
+
+function parseProjectBudget(hours: string, amount: string, currency: string) {
+  const budgetHours = hours.trim() ? Number(hours) : null;
+  const budgetAmount = amount.trim() ? Number(amount) : null;
+  const budgetCurrency = currency.trim().toUpperCase() || "USD";
+  if (budgetHours != null && (!Number.isFinite(budgetHours) || budgetHours < 0)) {
+    throw new Error("Enter a non-negative number of budget hours.");
+  }
+  if (budgetAmount != null && (!Number.isFinite(budgetAmount) || budgetAmount < 0)) {
+    throw new Error("Enter a non-negative budget amount.");
+  }
+  if (!/^[A-Z]{3}$/.test(budgetCurrency)) throw new Error("Enter a three-letter currency code, such as USD.");
+  return { budget_hours: budgetHours, budget_amount: budgetAmount, budget_currency: budgetCurrency };
+}
 
 function normalize(s: string) {
   return s.trim().toLowerCase();
@@ -156,11 +171,12 @@ export default function ProjectsClient() {
   const [newBudgetCurrency, setNewBudgetCurrency] = useState("USD");
   const [createBusy, setCreateBusy] = useState(false);
   const [createDrawerOpen, setCreateDrawerOpen] = useState(false);
+  const [createError, setCreateError] = useState("");
 
 
-  const isAdmin = profile?.role === "admin";
+  const isAdmin = profile?.role === "owner" || profile?.role === "admin";
   const isManager = profile?.role === "manager";
-  const canCreate = isAdmin || isManager;
+  const canCreate = isAdmin;
   const isManagerOrAdmin = isAdmin || isManager;
 
 // Open create drawer when URL has ?new=1 (Phase 1.7 primary action behavior)
@@ -179,6 +195,7 @@ function openCreate() {
 
 function closeCreate() {
   setCreateDrawerOpen(false);
+  setCreateError("");
   if (newParam === "1") {
     const qs = new URLSearchParams(searchParams.toString());
     qs.delete("new");
@@ -626,28 +643,24 @@ function closeCreate() {
 
     const name = newName.trim();
     if (name.length < 2) {
-      setFetchErr("Project name must be at least 2 characters.");
+      setCreateError("Project name must be at least 2 characters.");
       return false;
     }
 
     setCreateBusy(true);
-    setFetchErr("");
+    setCreateError("");
 
     try {
+      const budget = parseProjectBudget(newBudgetHours, newBudgetAmount, newBudgetCurrency);
       const { error } = await supabase.from("projects").insert({
         org_id: profile.org_id,
         name,
         is_active: true,
         week_start: newWeekStart,
-        budget_hours: newBudgetHours ? Number(newBudgetHours) : null,
-        budget_amount: newBudgetAmount ? Number(newBudgetAmount) : null,
-        budget_currency: (newBudgetCurrency || "USD").trim() || "USD",
+        ...budget,
       });
 
-      if (error) {
-        setFetchErr(error.message);
-        return false;
-      }
+      if (error) throw new Error(error.message);
 
       setNewName("");
       setNewWeekStart("sunday");
@@ -656,6 +669,9 @@ function closeCreate() {
       setNewBudgetCurrency("USD");
       await reloadProjects();
       return true;
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : "Could not create the project.");
+      return false;
     } finally {
       setCreateBusy(false);
     }
@@ -716,17 +732,11 @@ function closeCreate() {
     try {
       setBudgetBusy(true);
       setDrawerMsg("");
-      const budgetHours = drawerBudgetHours.trim() ? Number(drawerBudgetHours) : null;
-      const budgetAmount = drawerBudgetAmount.trim() ? Number(drawerBudgetAmount) : null;
-      const budgetCurrency = (drawerBudgetCurrency || "USD").trim().toUpperCase() || "USD";
+      const budget = parseProjectBudget(drawerBudgetHours, drawerBudgetAmount, drawerBudgetCurrency);
 
       const { error } = await supabase
         .from("projects")
-        .update({
-          budget_hours: budgetHours,
-          budget_amount: budgetAmount,
-          budget_currency: budgetCurrency,
-        })
+        .update(budget)
         .eq("id", projectId)
         .eq("org_id", profile.org_id);
 
@@ -738,10 +748,12 @@ function closeCreate() {
       setProjects((prev) =>
         prev.map((project) =>
           project.id === projectId
-            ? { ...project, budget_hours: budgetHours, budget_amount: budgetAmount, budget_currency: budgetCurrency }
+            ? { ...project, ...budget }
             : project
         )
       );
+    } catch (error) {
+      setDrawerMsg(error instanceof Error ? error.message : "Could not save the budget.");
     } finally {
       setBudgetBusy(false);
     }
@@ -1276,7 +1288,7 @@ function closeCreate() {
                     {Number(p.budget_amount || 0) > 0 ? (
                       <div style={{ display: "grid", gap: 4 }}>
                         <div style={{ height: 6, borderRadius: 999, background: "var(--border-soft, rgba(148,163,184,0.18))", overflow: "hidden" }}>
-                          <div style={{ height: "100%", width: `${Math.min(amountPct, 100)}%`, background: amountPct >= 100 ? "var(--danger-600, #dc2626)" : amountPct >= 80 ? "var(--warning-600, #d97706)" : "var(--brand-600, #2563eb)" }} />
+                          <div style={{ height: "100%", width: `${Math.min(amountPct, 100)}%`, background: amountPct >= 100 ? "var(--danger-600, #dc2626)" : amountPct >= 80 ? "var(--warning-600, #d97706)" : "var(--workspace-action)" }} />
                         </div>
                         <div className="muted" style={{ fontSize: 11 }}>Spend burn {amountPct.toFixed(0)}%</div>
                       </div>
@@ -1584,10 +1596,10 @@ function closeCreate() {
         open={createDrawerOpen}
         onClose={closeCreate}
         title="New project"
-        subtitle="Create a project for your org"
+        subtitle="Create a project for this workspace"
         footer={
           <>
-            <button className="pill" type="button" onClick={() => setCreateDrawerOpen(false)} disabled={createBusy}>
+            <button className="pill" type="button" onClick={closeCreate} disabled={createBusy}>
               Cancel
             </button>
             <button
@@ -1595,7 +1607,7 @@ function closeCreate() {
               type="button"
               onClick={async () => {
                 const ok = await createProject();
-                if (ok) setCreateDrawerOpen(false);
+                if (ok) closeCreate();
               }}
               disabled={createBusy || !newName.trim()}
             >
@@ -1609,6 +1621,7 @@ function closeCreate() {
         ) : (
           <div className="card cardPad" style={{ boxShadow: "none" }}>
             <div style={{ display: "grid", gap: 12 }}>
+              {createError ? <div role="alert" className="alert alertError">{createError}</div> : null}
               <FormField label="Project name" helpText="Shown in timesheets and reports." helpMode="tooltip">
                 {({ id, describedBy }) => (
                   <input
@@ -1640,7 +1653,7 @@ function closeCreate() {
                 )}
               </FormField>
 
-              <div className="grid" style={{ gridTemplateColumns: "1fr 1fr 120px", gap: 12 }}>
+              <div className={projectStyles.budgetFields}>
                 <FormField label="Budget amount" helpText="Optional labor budget target for the project." helpMode="tooltip">
                   {({ id, describedBy }) => (
                     <input id={id} aria-describedby={describedBy} className="input" inputMode="decimal" value={newBudgetAmount} onChange={(e) => setNewBudgetAmount(e.target.value)} placeholder="e.g., 12000" />
@@ -1659,7 +1672,7 @@ function closeCreate() {
               </div>
 
               <div className="muted" style={{ fontSize: 12 }}>
-                Tip: Create the project first, then add members in the Project drawer. Budgets power the new project finance layer.
+                Add members after creating the project so they can select it in their timesheets.
               </div>
             </div>
           </div>

@@ -1,0 +1,40 @@
+.panel:global(.mwPanel) {
+  max-inline-size: 100%;
+  grid-template: "header" auto "tabs" auto "body" minmax(0, 1fr) "footer" auto / minmax(0, 1fr);
+}
+.panel .header {
+  grid-area: header;
+  background: var(--setu-surface);
+  padding-top: max(18px, env(safe-area-inset-top));
+}
+.panel .title {
+  color: var(--setu-text);
+}
+.panel .tabs {
+  grid-area: tabs;
+  background: var(--setu-surface);
+  padding-bottom: 10px;
+}
+.panel .tab {
+  background: var(--setu-bg);
+  color: var(--setu-muted);
+}
+.panel .tab[aria-selected="true"] {
+  background: var(--primary-soft);
+  border-color: var(--setu-border);
+  color: var(--setu-text);
+}
+.panel .body {
+  grid-area: body;
+  min-width: 0;
+  min-height: 0;
+  align-content: start;
+  overscroll-behavior: contain;
+}
+.panel .footer {
+  grid-area: footer;
+  background: var(--setu-surface);
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  max-height: 40vh;
+  overflow-y: auto;
+}

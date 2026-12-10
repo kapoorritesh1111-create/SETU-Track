@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabaseBrowser";
 import { useProfile } from "../../lib/useProfile";
+import styles from "./admin.module.css";
 
 type Snapshot = {
   users_total: number;
@@ -11,7 +12,7 @@ type Snapshot = {
   projects_total: number;
   projects_active: number;
   hours_month: number;
-  pending_invites: number;
+  pending_invites: number | null;
 };
 
 function startOfMonthDate(d = new Date()) {
@@ -31,7 +32,7 @@ function isoDateOnly(dt: Date) {
 
 export default function OrgSnapshot() {
   const { profile } = useProfile();
-  const isAdmin = profile?.role === "admin";
+  const isAdmin = profile?.role === "admin" || profile?.role === "owner";
 
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [msg, setMsg] = useState("");
@@ -98,7 +99,7 @@ export default function OrgSnapshot() {
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token;
 
-        let pending_invites = 0;
+        let pending_invites: number | null = null;
         if (token) {
           const res = await fetch("/api/admin/invitations", {
             headers: { authorization: `Bearer ${token}` },
@@ -140,7 +141,7 @@ export default function OrgSnapshot() {
         <div>
           <div style={{ fontWeight: 950, fontSize: 16 }}>Org snapshot</div>
           <div className="muted" style={{ marginTop: 6 }}>
-            Quick health metrics • {monthLabel}
+            {monthLabel} at a glance
           </div>
         </div>
         {snap ? <span className="tag tagOk">Live</span> : <span className="tag tagMuted">—</span>}
@@ -162,18 +163,11 @@ export default function OrgSnapshot() {
         </div>
       ) : null}
 
-      <div
-        style={{
-          marginTop: 14,
-          display: "grid",
-          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-          gap: 12,
-        }}
-      >
+      <div className={styles.snapshotGrid}>
         <Kpi title="Users" value={snap?.users_total ?? "—"} sub={`${snap?.users_active ?? "—"} active`} />
         <Kpi title="Contractors" value={snap?.contractors_active ?? "—"} sub="active" />
         <Kpi title="Projects" value={snap?.projects_total ?? "—"} sub={`${snap?.projects_active ?? "—"} active`} />
-        <Kpi title="Pending invites" value={snap?.pending_invites ?? "—"} sub="Auth invites" />
+        <Kpi title="Pending invites" value={snap?.pending_invites ?? "—"} sub="Awaiting acceptance" />
       </div>
 
       <div style={{ marginTop: 12 }}>
@@ -185,14 +179,7 @@ export default function OrgSnapshot() {
 
 function Kpi({ title, value, sub }: { title: string; value: any; sub: string }) {
   return (
-    <div
-      style={{
-        padding: 12,
-        borderRadius: 14,
-        border: "1px solid rgba(255,255,255,0.08)",
-        background: "rgba(255,255,255,0.02)",
-      }}
-    >
+    <div className={styles.metric}>
       <div className="muted" style={{ fontSize: 12 }}>{title}</div>
       <div style={{ fontWeight: 950, fontSize: 22, marginTop: 6 }}>{value}</div>
       <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{sub}</div>
@@ -202,14 +189,7 @@ function Kpi({ title, value, sub }: { title: string; value: any; sub: string }) 
 
 function KpiWide({ title, value, sub }: { title: string; value: any; sub: string }) {
   return (
-    <div
-      style={{
-        padding: 12,
-        borderRadius: 14,
-        border: "1px solid rgba(255,255,255,0.08)",
-        background: "rgba(255,255,255,0.02)",
-      }}
-    >
+    <div className={styles.metric}>
       <div className="row" style={{ justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
         <div>
           <div className="muted" style={{ fontSize: 12 }}>{title}</div>
