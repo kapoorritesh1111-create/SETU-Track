@@ -10,3 +10,5 @@
 .details { border-block: 1px solid var(--setu-border); padding: .65rem 0; margin: .25rem 0; }
 .details summary { cursor: pointer; font-weight: 680; line-height: 2; }
 .optionalFields { margin-top: .7rem; }
+
+.nextStep { margin: 0; padding: .75rem .9rem; background: var(--setu-bg); border: 1px solid var(--setu-border); border-radius: 10px; font-size: .92rem; line-height: 1.5; }

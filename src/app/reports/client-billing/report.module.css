@@ -1,6 +1,6 @@
 .toolbar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
 .toolbar label{display:grid;gap:6px;font-weight:700;min-width:min(260px,100%)}
-.toolbar select{padding:10px;border:1px solid var(--setu-border);background:var(--setu-surface);color:inherit;border-radius:10px;min-height:40px}
+.toolbar select,.toolbar input{padding:10px;border:1px solid var(--setu-border);background:var(--setu-surface);color:inherit;border-radius:10px;min-height:40px}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:12px}
 .metrics h3{font-size:.88rem;margin:0 0 8px}
 .metrics strong{font-size:clamp(1.25rem,2vw,1.65rem);font-variant-numeric:tabular-nums}
@@ -16,3 +16,16 @@
 .invoiceLink:hover{background:#23544d}.invoiceLink:focus-visible{outline:2px solid #4cbcb0;outline-offset:3px}
 
 .pdfLink{font-weight:700;text-decoration:underline;text-underline-offset:3px}.pdfLink:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+@media(max-width:640px) {
+  .invoiceTable,.invoiceTable tbody{display:block;width:100%}
+  .invoiceTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .invoiceTable tbody tr{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--setu-border);border-radius:10px;margin-bottom:10px;padding:4px 10px}
+  .invoiceTable td,.invoiceTable tbody th{display:block;white-space:normal;padding:8px 0;overflow-wrap:anywhere}
+  .invoiceTable td[data-label]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:8px}
+  .invoiceTable td[data-label]::before{content:attr(data-label);color:var(--setu-muted);font-size:.83rem;font-weight:600}
+  .invoiceTable td:last-child{border-bottom:0}
+  .invoiceTable td .pill{justify-self:start}
+  .invoiceTable td button{grid-column:2;justify-self:start}
+  .table:not(.invoiceTable) td,.table:not(.invoiceTable) th{padding-inline:5px;white-space:normal}
+}

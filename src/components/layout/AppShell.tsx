@@ -100,8 +100,9 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
       {
         label: "Finance",
         items: [
+          { label: "Close the Month", href: "/reports/close", icon: <CheckCircle2 size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
           { label: "Payroll", href: "/reports/payroll", icon: <BadgeDollarSign size={16} />, hideIf: (r: string) => !["owner", "admin", "manager"].includes(r) },
-          { label: "Analytics", href: "/analytics", icon: <ChartColumnBig size={16} />, hideIf: (r: string) => !["owner", "admin", "manager"].includes(r) },
+          { label: "Project Performance", href: "/analytics", icon: <ChartColumnBig size={16} />, hideIf: (r: string) => !["owner", "admin", "manager"].includes(r) },
           { label: "Client billing", href: "/reports/client-billing", icon: <FileText size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
           { label: "Payroll runs", href: "/reports/payroll-runs", icon: <FileText size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
         ],

@@ -89,6 +89,8 @@ function SetuTrackInner() {
   const editEnabled = !!userId && !!orgId && loadState === "ready" && !busy;
   const projectNames = useMemo(() => new Map(projects.map((p) => [p.id, p.name])), [projects]);
   const allowedProjectIds = useMemo(() => new Set(projectNames.keys()), [projectNames]);
+  const quickProject = allowedProjectIds.has(recentProject) ? recentProject :
+    role === "contractor" && projects.length === 1 ? projects[0].id : "";
   const lockedDates = useMemo(() => new Set(dates.filter((day) => periodLocks.some((l) => l.period_start <= day && l.period_end >= day))), [dates, periodLocks]);
   const rowsIndex = useMemo(() => new Map(entries.map((row) => [row.key, row])), [entries]);
   const totals = useMemo(() => Object.fromEntries(dates.map((d) => [d, entries.filter((r) => r.entry_date === d).reduce((h, r) => h + hoursWorked(r), 0)])), [dates, entries]);
@@ -160,12 +162,11 @@ function SetuTrackInner() {
       setReview(true);
     } else if (intent === "log" && projects.length) {
       const date = dates.includes(focusDate) ? focusDate : dates[0];
-      const project = allowedProjectIds.has(recentProject) ? recentProject : "";
-      const row = rowsIndex.get(entryKey(project, date));
-      setEditor(toEditor(row, project, date));
+      const row = rowsIndex.get(entryKey(quickProject, date));
+      setEditor(toEditor(row, quickProject, date));
       setDetails(!!(row?.time_in || row?.time_out));
     }
-  }, [intent, loadState, dates, focusDate, projects.length, allowedProjectIds, recentProject, rowsIndex]);
+  }, [intent, loadState, dates, focusDate, projects.length, quickProject, rowsIndex]);
 
   useEffect(() => {
     if (!editor?.date) return;
@@ -411,7 +412,7 @@ function SetuTrackInner() {
               <div className={styles.weekStats}>{draftCount} drafts · {submitted} submitted · {approved} approved · {returned} returned</div>
             </div>
             <div className={styles.actions}>
-              <Button className={styles.primary} type="button" disabled={!editEnabled || !projects.length} onClick={() => openEditor(mainDate, allowedProjectIds.has(recentProject) ? recentProject : "")}>+ Log time</Button>
+              <Button className={styles.primary} type="button" disabled={!editEnabled || !projects.length} onClick={() => openEditor(mainDate, quickProject)}>+ Log time</Button>
               <Button variant="secondary" type="button" disabled={busy} onClick={chooseReview}>Review week</Button>
             </div>
           </section>
@@ -482,7 +483,7 @@ function SetuTrackInner() {
                     <button type="button" disabled={busy} onClick={() => openEditor(d, r.project_id)}>{projectNames.get(r.project_id) ?? "Previous project"}<small>{r.id ? labels[r.status] : "Unsaved draft"}</small></button><strong>{formatHours(hoursWorked(r))} h</strong>
                   </div>)}
                   {!list.length && !lock && <p className={styles.hint}>No entries for this day.</p>}
-                  {!lock && <div className={styles.actions}><Button variant="secondary" size="sm" type="button" disabled={!editEnabled || !projects.length} onClick={() => openEditor(d, allowedProjectIds.has(recentProject) ? recentProject : "")}>+ Log time</Button><Button variant="ghost" size="sm" type="button" disabled={!editEnabled || d === start} onClick={() => copyPreviousDay(d)}>Copy previous day</Button></div>}
+                  {!lock && <div className={styles.actions}><Button variant="secondary" size="sm" type="button" disabled={!editEnabled || !projects.length} onClick={() => openEditor(d, quickProject)}>+ Log time</Button><Button variant="ghost" size="sm" type="button" disabled={!editEnabled || d === start} onClick={() => copyPreviousDay(d)}>Copy previous day</Button></div>}
                 </div>
               </details>;
             })}

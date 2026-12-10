@@ -6,6 +6,7 @@ import { ArrowRight, CalendarDays, ChartColumnBig, ChevronRight, ClipboardCheck,
 import { apiJson } from "../../../lib/api/client";
 import { addDays, startOfWeekSunday, toISODate, weekRangeLabel } from "../../../lib/date";
 import styles from "./workspaceHome.module.css";
+import FirstWeek from "./FirstWeek";
 
 type View = "personal" | "team" | "company";
 type Summary = {
@@ -40,7 +41,7 @@ function personalNext(data: Summary): Callout {
   if (data.submitted) {
     return { title: "Time submitted", description: "Your submitted entries are waiting for approval. You can still log other time.", action: { href: "/timesheet?action=log", label: "Log time" } };
   }
-  return { title: "Ready to log time", description: "Choose a project, date and hours. Save a draft without submitting it.", action: { href: "/timesheet?action=log", label: "Log time" } };
+  return { title: "Ready to log time", description: "Choose a project, date and hours. Save a draft, then review and submit it for approval.", action: { href: "/timesheet?action=log", label: "Log time" } };
 }
 
 function financeMonth(date?: string) {
@@ -60,7 +61,7 @@ function AttentionRow({ row }: { row: Attention }) {
   </Link></li>;
 }
 
-export default function WorkspaceHome({ view, contractor, profileKey, detail }: { view: View; contractor: boolean; profileKey: string; detail?: ReactNode }) {
+export default function WorkspaceHome({ view, contractor, profileKey, detail, setupOrgId }: { view: View; contractor: boolean; profileKey: string; detail?: ReactNode; setupOrgId?: string }) {
   const week = useMemo(() => startOfWeekSunday(new Date()), []);
   const weekStart = toISODate(week);
   const weekEnd = toISODate(addDays(week, 6));
@@ -105,6 +106,7 @@ export default function WorkspaceHome({ view, contractor, profileKey, detail }: 
     <h2 id="workspace-week-heading" className={styles.title}>{personal ? "This week" : company ? "Needs attention" : "Team activity"}</h2>
     <p className={styles.description}>{personal ? "Your time, drafts and what to do next." : company ? "The items that need an owner’s attention. Payroll and client billing are separate." : "Submitted time and missing timesheets for your direct reports only."}</p>
 
+    {setupOrgId && <FirstWeek key={profileKey} orgId={setupOrgId} company={company} />}
     {error ? <div className={styles.callout} role="alert"><strong>Couldn’t load your workspace</strong><p>Your entries haven’t changed.</p><button className={styles.secondary} type="button" onClick={() => setRetry((n) => n + 1)}>Try again</button></div> : !data ? <p className={styles.loading} role="status">Loading this week…</p> : null}
 
     {personal && data && <>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import CompanyReporting from "../../components/dashboard/workspace/CompanyReporting";
 import { useRouter } from "next/navigation";
 import AppShell from "../../components/layout/AppShell";
 import { useProfile } from "../../lib/useProfile";
@@ -47,7 +48,8 @@ export default function DashboardPage() {
       <button type="button" aria-pressed={view === "personal"} onClick={() => choose("personal")}>My week</button>
       <button type="button" aria-pressed={view === "company"} onClick={() => choose("company")}>Company</button>
     </div>}
-    <WorkspaceHome key={key + ":" + view} view={view} contractor={profile.role === "contractor"} profileKey={key} detail={
+    {view === "company" && ownerAdmin && profile.is_active && <CompanyReporting key={key} /> }
+    <WorkspaceHome setupOrgId={ownerAdmin ? profile.org_id : undefined} key={key + ":" + view} view={view} contractor={profile.role === "contractor"} profileKey={key} detail={
       view === "company" ? <AdminDashboard orgId={profile.org_id} userId={userId} /> :
         view === "team" ? <ManagerDashboard orgId={profile.org_id} userId={userId} /> : null
     } />

@@ -3,7 +3,7 @@ export type InvoiceRecord = {
   id:string; project_id:string; period_start:string; period_end:string; total_hours:number|string;
   total_amount:number|string; currency:string; is_paid:boolean; paid_at:string|null; metadata:unknown;
 };
-export type BillingEntry = { id:string; project_id:string; entry_date:string; status:string|null; hours_worked:number|string; hourly_rate_snapshot:number|string|null };
+export type BillingEntry = { id:string; project_id:string; entry_date:string; project_name?:string|null; status:string|null; hours_worked:number|string; hourly_rate_snapshot:number|string|null };
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 export function scopedProjectIds(root:string, projects:ReadonlyArray<Pick<BillingProject,"id"|"parent_id">>){
   const ids=new Set([root]);

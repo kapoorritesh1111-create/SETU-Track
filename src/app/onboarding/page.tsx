@@ -54,7 +54,7 @@ export default function OnboardingPage() {
           ...(photo !== (profile?.avatar_url || "") && { avatar_url: photo.trim() }),
         },
       });
-      router.replace("/dashboard");
+      router.replace(contractor ? "/timesheet?action=log" : "/dashboard");
     } catch (failure) {
       setMsg(failure instanceof Error ? failure.message : "Could not finish setup.");
       setBusy(false);
@@ -66,6 +66,7 @@ export default function OnboardingPage() {
       <h2 id="setup-heading" className={styles.title}>Confirm your profile</h2>
       {loading ? <p role="status">Getting your account ready…</p> : error || !profile ? <div role="alert">Couldn’t load your profile. <Button type="button" variant="secondary" onClick={() => window.location.reload()}>Try again</Button></div> : <form onSubmit={save} className={styles.form}>
         <p className={styles.hint}>{contractor ? "Your company sets your name and hourly rate. Contact your workspace admin if either needs to change." : "Only your full name is required. You can add contact details later."}</p>
+        {contractor && <p className={styles.nextStep}><strong>Next: Log your first hours.</strong> Open an assigned project in My week, save a draft and submit it when you’re ready. If no project is listed, ask your workspace admin to assign one.</p>}
         {!profile.is_active && <p role="alert">Ask your workspace administrator to activate your account.</p>}
         {missingRate && <p role="alert">Your hourly rate is not set. Ask your workspace administrator to add it so you can continue.</p>}
         {contractor && !validName && <p role="alert">Ask your workspace administrator to verify your name before continuing.</p>}

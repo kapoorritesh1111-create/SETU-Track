@@ -1,0 +1,7 @@
+# Month close and reporting
+- The owner/admin Company dashboard links to Close the Month and shows elapsed weekly time and a per-currency billing overview. Contractor and manager access is unchanged.
+- Month close does not change records. Select a month, review submitted time in the same date range, then review payroll and client billing separately. Future drafts are excluded from elapsed totals. “No time logged” reflects current assignments, not a historical requirement.
+- Payroll reports include provisional amounts only in Open + Closed. Saved runs are the authority for closed and paid status. Client billing overdue means past the recorded invoice due date, independent of payroll.
+- Unbilled estimates in Client Billing can include drafts. Month-close approved estimates use only elapsed approved hours not already covered by an invoice, mapped to exactly one active billing profile, and a single USD contract rate covering the month. Estimates do not mean a draft can be issued; the invoice workspace applies its own controls.
+- The Performance report shows logged hours and existing project targets. There is no dated weekly plan or authoritative billable/non-billable flag; neither is inferred from pay rate, project name or undated targets.
+- First-week setup links to the same Project, Invitation and My Week workflows. No invitations, auth configuration changes or financial records are part of this release.

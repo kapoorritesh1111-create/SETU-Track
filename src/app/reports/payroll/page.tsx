@@ -182,7 +182,7 @@ function PayrollReportPageContent() {
 
   const [view, setView] = useState<ViewMode>("project");
   const [preset, setPreset] = useState<DatePreset>(initialPreset);
-  const [periodScope, setPeriodScope] = useState<PeriodScope>("closed_only");
+  const [periodScope, setPeriodScope] = useState<PeriodScope>(()=>searchParams.get("period_scope")==="open_and_closed"?"open_and_closed":"closed_only");
   const [projectId, setProjectId] = useState("");
   const [personId, setPersonId] = useState("");
   const [paymentStatus, setPaymentStatus] = useState<string>("all");
@@ -336,7 +336,7 @@ function PayrollReportPageContent() {
           <div>
             <div className="setuSectionEyebrow">Connected workspace</div>
             <h2 className="setuCommandTitle">Review payroll by period</h2>
-            <p className="setuCommandText">Closed only shows whole finalized payroll runs that overlap the dates. Open + Closed also includes provisional figures. Neither view sends money.</p>
+            <p className="setuCommandText">Closed only shows whole finalized payroll runs that overlap the dates. Open + Closed also includes provisional figures. Use the Register for saved runs and amounts. Payroll payment does not change whether a client has paid their invoice. Neither view sends money.</p>
           </div>
           <div className="setuHeaderActions">
             <span className="pill">{payload?.range.start || start || "Range"} → {payload?.range.end || end || ""}</span>
@@ -668,22 +668,9 @@ function PayrollReportPageContent() {
 
               <div className="setuSideStack">
                 <div className="setuSideCard">
-                  <div className="setuSectionTitle">Budget vs actual</div>
-                  <div className="setuSectionHint">Track which projects are burning above plan in the current payroll view.</div>
-                  <div className="setuDistributionList">
-                    {payload.project_summary.slice(0, 5).map((row) => {
-                      const pct = payload.kpis.total_payroll_cost > 0 ? Math.round((row.total_amount / payload.kpis.total_payroll_cost) * 100) : 0;
-                      const hasBudget = row.budget_amount != null && row.budget_amount > 0;
-                      const variance = Number(row.amount_variance || 0);
-                      return (
-                        <div key={row.id} className="setuDistributionItem">
-                          <div className="setuTrendMeta"><strong>{row.project_name}</strong><span>{money(row.total_amount, row.currency)}{hasBudget ? ` vs ${money(row.budget_amount || 0, row.budget_currency || row.currency)}` : ` (${pct}%)`}</span></div>
-                          <div className="setuTrendTrack"><div className="setuTrendFill" style={{ width: `${Math.max(6, hasBudget && row.budget_amount ? Math.min(100, Math.round((row.total_amount / row.budget_amount) * 100)) : pct)}%` }} /></div>
-                          <div className="muted" style={{ fontSize: 12 }}>{hasBudget ? `${variance > 0 ? 'Over' : 'Within'} by ${money(variance, row.budget_currency || row.currency)}` : 'No budget set yet'}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <div className="setuSectionTitle">Review project budgets</div>
+                  <p className="setuSectionHint">See elapsed time and configured project targets in Project Performance. Payroll figures here are not a weekly plan.</p>
+                  <Button variant="secondary" size="sm" onClick={() => router.push(`/analytics?${sharedQuery}`)}>Project Performance</Button>
                 </div>
 
                 <div className="setuSideCard">

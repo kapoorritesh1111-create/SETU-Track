@@ -1,0 +1,28 @@
+.filters, .detailControls, .pagination { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .65rem .85rem; }
+.filters > *, .detailControls > * { min-width: 0; max-width: 100%; }
+.filters > label { flex: 0 1 16rem; margin-top: .75rem; }
+.filters select { max-width: 100%; }
+.filters :global(.setuRangeToolbar .setuField) > span { color: var(--setu-muted); }
+.detailControls { margin-top: .75rem; }
+.pagination { align-items: center; justify-content: flex-end; margin-top: .6rem; }
+.entryPanel { scroll-margin-top: 5rem; }
+.entryTable, .projectTable { margin-top: .8rem; }
+.projectTable :global(.table) :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.metricLink { display: block; color: inherit; text-decoration: none; }
+.metricLink:hover { border-color: var(--setu-accent, #138459); }
+.metricLink:focus-visible, .entryLink:focus-visible { outline: 2px solid var(--setu-accent, #138459); outline-offset: 2px; border-radius: .25rem; }
+.entryLink { color: inherit; font-weight: 700; text-underline-offset: .15em; text-decoration: underline; }
+.mobileDetails { display: none; }
+@media (max-width: 560px) {
+  .filters { display: block; }
+  .filters > label { margin-top: .7rem; }
+  .filters :global(.setuRangeToolbar.isCompact) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; align-items: end; }
+  .filters :global(.setuRangeToolbar.isCompact) > :first-child, .filters :global(.setuRangeToolbar.isCompact) > button { grid-column: 1 / -1; }
+  .filters input { min-width: 0; width: 100%; }
+  .projectTable :global(.table) :is(th, td), .entryTable :global(.table) :is(th, td) { padding-inline: .45rem; }
+  .entryTable :global(.table) :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+  .entryTable :global(.table) :is(th, td):is(:nth-child(2), :nth-child(3)) { display: none; }
+  .entryTable :global(.table) :is(th, td):last-child { text-align: right; }
+  .entryTable :global(.tsChip) { white-space: normal; }
+  .mobileDetails { display: block; font-size: .75rem; color: var(--setu-muted); margin-top: .2rem; line-height: 1.35; }
+}

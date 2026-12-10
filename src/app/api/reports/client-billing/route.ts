@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { payrollPeriodStatus } from "../../../../lib/financeReadiness";
+import { closeRange } from "../../../../lib/monthClose";
 import { requireRole } from "../../../../lib/api/gates";
 import { buildClientBilling, scopedProjectIds, type ContractTerm, type BillingEntry, type BillingProject, type InvoiceRecord } from "../../../../lib/clientBilling";
 
@@ -14,7 +15,11 @@ export async function GET(req:Request){
     if(gate.profile.is_active!==true) return reply({ok:false,error:"An active owner or admin account is required."},403);
     const {supa,profile}=gate;
     const org=profile.org_id;
-    const projectId=new URL(req.url).searchParams.get("project");
+    const params=new URL(req.url).searchParams;
+    const projectId=params.get("project");
+    const month=params.get("month");
+    const range=month?closeRange(month):null;
+    if(month&&!range)return reply({ok:false,error:"Invalid billing month."},400);
     if(projectId&&!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(projectId))return reply({ok:false,error:"Invalid project."},400);
     const invoices:InvoiceRecord[]=[];
     for(let from=0;;from+=PAGE){
@@ -40,7 +45,7 @@ export async function GET(req:Request){
     const ids=scopedProjectIds(root.id,projects), entries:BillingEntry[]=[];
     for(let i=0;i<ids.length;i+=100){
       for(let from=0;;from+=PAGE){
-        const {data,error}=await supa.from("v_time_entries").select("id,project_id,entry_date,status,hours_worked,hourly_rate_snapshot")
+        const {data,error}=await supa.from("v_time_entries").select("id,project_id,project_name,entry_date,status,hours_worked,hourly_rate_snapshot")
           .eq("org_id",org).in("project_id",ids.slice(i,i+100)).in("status",["approved","submitted","draft"]).order("id").range(from,from+PAGE-1);
         if(error) throw error;
         entries.push(...(data||[]) as BillingEntry[]);
@@ -78,7 +83,8 @@ export async function GET(req:Request){
         if(data.length<PAGE)break;
       }
     }
-    return reply({ok:true,report:{...report,invoiceRows:report.invoiceRows.map(row=>({...row,pdfAvailable:documentIds.has(row.id),payroll:payrollByPeriod.get(row.start+"|"+row.end)||null}))}});
+    const evidence=range?entries.filter(row=>row.entry_date>=range.start&&row.entry_date<=range.end).sort((a,b)=>a.entry_date.localeCompare(b.entry_date)).map(({id,entry_date,project_name,status,hours_worked})=>({id,entry_date,project_name,status,hours_worked})):undefined;
+    return reply({ok:true,report:{...report,evidence,invoiceRows:report.invoiceRows.map(row=>({...row,pdfAvailable:documentIds.has(row.id),payroll:payrollByPeriod.get(row.start+"|"+row.end)||null}))}});
   } catch {
     return reply({ok:false,error:"Could not load client billing. Refresh to try again."},500);
   }

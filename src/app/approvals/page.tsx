@@ -8,6 +8,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "../../lib/supabaseBrowser";
 import { useProfile } from "../../lib/useProfile";
 import { addDays, parseISODate, startOfWeekSunday, toISODate, weekRangeLabel } from "../../lib/date";
+import { validDateRange } from "../../lib/dateRanges";
+import { formatDateRange } from "../../lib/format";
 import Drawer from "../../components/ui/Drawer";
 import { StatusChip } from "../../components/ui/StatusChip";
 import ActionMenu from "../../components/ui/ActionMenu";
@@ -114,6 +116,11 @@ function ApprovalsInner() {
   const isManager = profile?.role === "manager";
   const isManagerOrAdmin = isAdmin || isManager;
 
+  const [periodStart, periodEnd] = [searchParams.get("start") || "", searchParams.get("end") || ""];
+  const viewedPeriod = searchParams.get("preset") === "custom" && validDateRange(periodStart, periodEnd);
+  const through = searchParams.get("through") || "";
+  const queryEnd = viewedPeriod && validDateRange(periodStart, through) && through < periodEnd ? through : periodEnd;
+
   // Focus week (used when not in "all pending" mode)
   const [weekStart, setWeekStart] = useState<Date>(() => startOfWeekSunday(new Date()));
   const weekStartISO = useMemo(() => toISODate(weekStart), [weekStart]);
@@ -121,10 +128,13 @@ function ApprovalsInner() {
 
   // View controls
   const [showAllPending, setShowAllPending] = useState(() => searchParams.get("scope") === "all"); // last N weeks of submitted entries
+  const groupByWeek = viewedPeriod || showAllPending;
   const [selectedGroups, setSelectedGroups] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const viewKey = JSON.stringify([userId,profile?.org_id,viewedPeriod,periodStart,queryEnd,showAllPending,weekStartISO]);
+  const [loadedView,setLoadedView]=useState("");
   const [entries, setEntries] = useState<EntryRow[]>([]);
   const [profiles, setProfiles] = useState<Record<string, ProfileRow>>({});
   const [projects, setProjects] = useState<Record<string, ProjectRow>>({});
@@ -149,6 +159,7 @@ function ApprovalsInner() {
     if (!userId || !profile || !isManagerOrAdmin) return;
 
     let cancelled = false;
+    setSelectedGroups({});
 
     (async () => {
       setLoading(true);
@@ -196,8 +207,8 @@ function ApprovalsInner() {
         // 4) Entries query
         // - "This week": submitted entries for focused week
         // - "All pending": submitted entries for last 8 weeks (56d) and group by week on the client
-        const fromISO = showAllPending ? toISODate(addDays(new Date(), -56)) : weekStartISO;
-        const toISO = showAllPending ? toISODate(addDays(new Date(), 1)) : weekEndISO; // inclusive-ish
+        const fromISO = viewedPeriod ? periodStart : showAllPending ? toISODate(addDays(new Date(), -56)) : weekStartISO;
+        const toISO = viewedPeriod ? queryEnd : showAllPending ? toISODate(addDays(new Date(), 1)) : weekEndISO; // inclusive-ish
 
         let q = supabase
           .from("v_time_entries")
@@ -207,7 +218,7 @@ function ApprovalsInner() {
           .gte("entry_date", fromISO)
           .lte("entry_date", toISO)
           .order("user_id", { ascending: true })
-          .order("entry_date", { ascending: true });
+          .order("entry_date", { ascending: true }).order("id");
 
         // Manager scoping at query time
         if (!isAdmin) {
@@ -216,6 +227,7 @@ function ApprovalsInner() {
               setProfiles(profMap);
               setProjects(projMap);
               setEntries([]);
+              setLoadedView(viewKey);
               setLoading(false);
             }
             return;
@@ -223,17 +235,24 @@ function ApprovalsInner() {
           q = q.in("user_id", allowedUserIds);
         }
 
-        const { data: ent, error: entErr } = await q;
-        if (entErr) throw entErr;
+        const ent: EntryRow[] = [];
+        for (let offset = 0; !cancelled; offset += 500) {
+          const { data, error } = await q.range(offset, offset + 499);
+          if (error) throw error;
+          ent.push(...(data || []) as EntryRow[]);
+          if (!data || data.length < 500) break;
+        }
 
         if (!cancelled) {
           setProfiles(profMap);
           setProjects(projMap);
-          setEntries((((ent as any) ?? []) as EntryRow[]) || []);
+          setEntries(ent);
+          setLoadedView(viewKey);
           setLoading(false);
         }
       } catch (e: any) {
         if (!cancelled) {
+          setLoadedView(viewKey);
           setMsg(e?.message || "Failed to load approvals.");
           setEntries([]);
           setLoading(false);
@@ -245,7 +264,7 @@ function ApprovalsInner() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, profile, isAdmin, isManagerOrAdmin, weekStartISO, weekEndISO, showAllPending]);
+  }, [userId, profile, isAdmin, isManagerOrAdmin, weekStartISO, weekEndISO, showAllPending, viewedPeriod, periodStart, queryEnd, viewKey]);
 
   function displayName(uid: string, sample?: EntryRow) {
     return sample?.full_name || profiles[uid]?.full_name || uid.slice(0, 8);
@@ -360,6 +379,7 @@ function ApprovalsInner() {
     // Optional search filter (by user name or id)
     const s = normalize(search);
 
+    if (loadedView !== viewKey) return [];
     const filtered = s
       ? entries.filter((e) => {
           const name = normalize(e.full_name || profiles[e.user_id]?.full_name || "");
@@ -373,8 +393,8 @@ function ApprovalsInner() {
       // Group week:
       // - this week mode: fixed weekStartISO/weekEndISO
       // - all pending: compute start-of-week from entry_date
-      const ws = showAllPending ? toISODate(startOfWeekSunday(parseISODate(e.entry_date))) : weekStartISO;
-      const we = showAllPending ? toISODate(addDays(startOfWeekSunday(parseISODate(e.entry_date)), 6)) : weekEndISO;
+      const ws = groupByWeek ? toISODate(startOfWeekSunday(parseISODate(e.entry_date))) : weekStartISO;
+      const we = groupByWeek ? toISODate(addDays(startOfWeekSunday(parseISODate(e.entry_date)), 6)) : weekEndISO;
 
       const key = `${e.user_id}|${ws}`;
       if (!map.has(key)) map.set(key, { key, user_id: e.user_id, week_start: ws, week_end: we, entries: [] });
@@ -384,7 +404,7 @@ function ApprovalsInner() {
     return Array.from(map.values())
       .map((g) => ({ ...g, entries: g.entries.sort((a, b) => a.entry_date.localeCompare(b.entry_date)) }))
       .sort((a, b) => (a.week_start === b.week_start ? a.user_id.localeCompare(b.user_id) : b.week_start.localeCompare(a.week_start)));
-  }, [entries, profiles, search, showAllPending, weekStartISO, weekEndISO]);
+  }, [entries, profiles, search, groupByWeek, weekStartISO, weekEndISO, loadedView, viewKey]);
 
   const approvalSignals = useMemo(() => {
     const contractors = Object.values(profiles)
@@ -511,7 +531,7 @@ useEffect(() => {
     <div className="apHeaderRight">
       <div className="apToolbar">
         <a className="pill" href="/admin/notifications">Notifications</a>
-        <label className="apToggle">
+        {viewedPeriod ? <button className="pill" disabled={!!busyKey || loading} onClick={()=>router.push("/approvals?scope=all")}>Clear date filter</button> : <><label className="apToggle">
           <input
             type="checkbox"
             checked={showAllPending}
@@ -548,7 +568,9 @@ useEffect(() => {
           </button>
         </div>
 
+        </>}
         <input
+          aria-label="Search person"
           className="apSearch"
           placeholder="Search person…"
           value={search}
@@ -617,7 +639,7 @@ useEffect(() => {
     );
   }
 
-  const subtitle = showAllPending ? "All pending submissions (last 8 weeks)" : `${weekRangeLabel(weekStart)} • Submitted timesheets`;
+  const subtitle = viewedPeriod ? (formatDateRange(periodStart, queryEnd) + " • Submitted timesheets") : showAllPending ? "All pending submissions (last 8 weeks)" : `${weekRangeLabel(weekStart)} • Submitted timesheets`;
 
   return (
     <AppShell title="Approvals" subtitle={subtitle} right={headerRight}>
@@ -687,7 +709,7 @@ useEffect(() => {
         </div>
       ) : null}
 
-      {loading ? (
+      {loading || loadedView !== viewKey ? (
         <div className="card cardPad" style={{ marginTop: 14 }}>
           <div className="muted">Loading approvals…</div>
         </div>
@@ -696,7 +718,7 @@ useEffect(() => {
           <div style={{ fontWeight: 950 }}>Nothing to review right now</div>
           <div className="muted" style={{ marginTop: 6 }}>
             {!groups.length
-              ? (isAdmin ? "No submitted entries are waiting in the org review queue right now." : "Your direct reports do not have submitted entries waiting for review right now.")
+              ? (isAdmin ? "No submitted entries are waiting in this date range." : "Your direct reports do not have submitted entries waiting in this date range.")
               : scope !== "all"
                 ? "No approval groups match the current priority filter. Return to all approvals to see the full queue."
                 : showAllPending

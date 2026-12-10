@@ -25,11 +25,10 @@ export function formatDateRange(start?: string | null, end?: string | null) {
   if (!start || !end) return '—';
   const s = new Date(`${start}T00:00:00`);
   const e = new Date(`${end}T00:00:00`);
-  const sameMonth = s.getFullYear() === e.getFullYear() && s.getMonth() === e.getMonth();
-  if (sameMonth) {
-    return `${s.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} → ${e.toLocaleDateString(undefined, { day: 'numeric', year: 'numeric' })}`;
-  }
-  return `${s.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} → ${e.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  if (!Number.isFinite(+s) || !Number.isFinite(+e) || +s > +e) return '—';
+  const formatter = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  if (typeof formatter.formatRange === 'function') return formatter.formatRange(s, e);
+  return +s === +e ? formatter.format(s) : `${formatter.format(s)} → ${formatter.format(e)}`;
 }
 
 export function formatDeltaPercent(current: number, previous: number) {
