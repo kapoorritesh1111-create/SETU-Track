@@ -98,7 +98,7 @@ type ApiPayload = {
   ok: true;
   range: { start: string; end: string; preset: DatePreset; period_scope: PeriodScope };
   options: {
-    projects: Array<{ id: string; name: string }>;
+    projects: Array<{ id: string; name: string; includes_subprojects?: boolean }>;
     people: Array<{ id: string; name: string; role: string | null }>;
   };
   kpis: {
@@ -369,7 +369,7 @@ function PayrollReportPageContent() {
               <select className="input" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
                 <option value="">All visible projects</option>
                 {(payload?.options.projects || []).map((project) => (
-                  <option key={project.id} value={project.id}>{project.name}</option>
+                  <option key={project.id} value={project.id}>{project.name}{project.includes_subprojects ? " (includes subprojects)" : ""}</option>
                 ))}
               </select>
             </label>

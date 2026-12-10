@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireManagerOrAdmin } from "../../../../lib/api/gates";
+import { scopedProjectIds } from "../../../../lib/clientBilling";
 
 type Preset = "current_week" | "last_week" | "current_month" | "last_month" | "custom";
 type ScopeMode = "closed_only" | "open_and_closed";
@@ -225,7 +226,7 @@ export async function GET(req: Request) {
 
     const { data: projectsRaw, error: projectsErr } = await supa
       .from("projects")
-      .select("id,name,budget_hours,budget_amount,budget_currency")
+      .select("id,name,parent_id,budget_hours,budget_amount,budget_currency")
       .eq("org_id", profile.org_id)
       .order("name", { ascending: true });
 
@@ -233,7 +234,12 @@ export async function GET(req: Request) {
       return NextResponse.json({ ok: false, error: projectsErr.message }, { status: 400 });
     }
 
-    let visibleProjects = (projectsRaw || []) as Array<{ id: string; name: string | null }>;
+    const orgProjects = (projectsRaw || []) as Array<{
+      id: string;
+      name: string | null;
+      parent_id: string | null;
+    }>;
+    let visibleProjects = orgProjects;
 
     if (!isAdmin && isManager) {
       const { data: memberships, error: membershipsErr } = await supa
@@ -253,6 +259,12 @@ export async function GET(req: Request) {
     }
 
     const visibleProjectIds = new Set(visibleProjects.map((project) => project.id));
+    // Resolve the tree within the tenant, then intersect it with existing role visibility.
+    const selectedProjectIds = projectFilter
+      ? new Set(visibleProjectIds.has(projectFilter)
+        ? scopedProjectIds(projectFilter, orgProjects).filter((id) => visibleProjectIds.has(id))
+        : [])
+      : null;
     const projectNameMap = new Map(
       visibleProjects.map((project) => [project.id, project.name || "Untitled Project"])
     );
@@ -388,6 +400,7 @@ export async function GET(req: Request) {
     projectExports = projectExports.filter(
       (item) =>
         visibleProjectIds.has(item.project_id) &&
+        item.export_type !== "invoice" &&
         overlaps(item.period_start || rangeStart, item.period_end || rangeEnd, rangeStart, rangeEnd)
     );
 
@@ -405,7 +418,7 @@ export async function GET(req: Request) {
     }
 
     const exportEvents = ((exportEventsRaw || []) as any[]).filter(
-      (event) => !event.project_id || visibleProjectIds.has(event.project_id)
+      (event) => event.export_type !== "invoice" && (!event.project_id || visibleProjectIds.has(event.project_id))
     );
 
     const receiptsByKey = new Map<string, Receipt[]>();
@@ -624,8 +637,8 @@ export async function GET(req: Request) {
       return a.project_name.localeCompare(b.project_name);
     });
 
-    if (projectFilter) {
-      registerRows = registerRows.filter((row) => row.project_id === projectFilter);
+    if (selectedProjectIds) {
+      registerRows = registerRows.filter((row) => selectedProjectIds.has(row.project_id));
     }
 
     if (personFilter) {
@@ -802,7 +815,9 @@ export async function GET(req: Request) {
 
     const trend = Array.from(trendMap.values()).sort((a, b) => a.key.localeCompare(b.key));
 
-    const recentActivity = exportEvents.slice(0, 8).map((event) => {
+    const recentActivity = exportEvents
+      .filter((event) => !selectedProjectIds || selectedProjectIds.has(event.project_id))
+      .slice(0, 8).map((event) => {
       const projectExport =
         projectExports.find((item) => item.id === event.project_export_id) || null;
 
@@ -842,6 +857,7 @@ export async function GET(req: Request) {
           projects: visibleProjects.map((project) => ({
             id: project.id,
             name: project.name || "Untitled Project",
+            includes_subprojects: scopedProjectIds(project.id, orgProjects).some((id) => id !== project.id && visibleProjectIds.has(id)),
           })),
           people: peopleOptionsSource,
         },

@@ -5,7 +5,7 @@ export type InvoiceRecord = {
 };
 export type BillingEntry = { id:string; project_id:string; entry_date:string; status:string|null; hours_worked:number|string; hourly_rate_snapshot:number|string|null };
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
-export function scopedProjectIds(root:string, projects:BillingProject[]){
+export function scopedProjectIds(root:string, projects:ReadonlyArray<Pick<BillingProject,"id"|"parent_id">>){
   const ids=new Set([root]);
   const byParent=new Map<string,string[]>();
   for(const p of projects) if(p.parent_id) byParent.set(p.parent_id,[...(byParent.get(p.parent_id)||[]),p.id]);
