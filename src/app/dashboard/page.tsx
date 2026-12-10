@@ -58,9 +58,10 @@ export default function DashboardPage() {
 
   const headerRight = (
     <div className="dbHeaderRight">
-      <button className="pill" onClick={() => router.push("/timesheet")}>{role === "contractor" ? "Open My work" : "Enter time"}</button>
+      <button className="pill" onClick={() => router.push("/timesheet")}>Log time</button>
       {role !== "contractor" ? <button className="pill" onClick={() => router.push("/approvals")}>Approvals</button> : <button className="pill" onClick={() => router.push("/pay/my-pay")}>My Pay</button>}
-      <button className="btnPrimary" onClick={() => router.push(role === "contractor" ? "/timesheet" : "/reports/payroll")}>{role === "contractor" ? "Submit week" : "Payroll"}</button>
+      {(role === "owner" || role === "admin") && <button className="pill" onClick={() => router.push("/reports/client-billing")}>Client invoices</button>}
+      <button className="btnPrimary" onClick={() => router.push(role === "contractor" ? "/timesheet" : "/reports/payroll")}>{role === "contractor" ? "Review week" : "Payroll"}</button>
     </div>
   );
 

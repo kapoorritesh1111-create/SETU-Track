@@ -50,7 +50,16 @@ export async function GET(req:Request){
       .select("effective_from,effective_to,billing_rate,budget_amount,currency")
       .eq("org_id",org).eq("project_id",root.id).order("effective_from",{ascending:false});
     if(termError) throw termError;
-    return reply({ok:true,report:buildClientBilling(root,projects,invoices,entries,(terms||[]) as ContractTerm[])});
+    const report=buildClientBilling(root,projects,invoices,entries,(terms||[]) as ContractTerm[]);
+    const documentIds=new Set<string>();
+    for(let from=0;;from+=PAGE){
+      const {data,error}=await supa.from("client_invoice_documents").select("export_id")
+        .eq("org_id",org).eq("project_id",root.id).order("export_id").range(from,from+PAGE-1);
+      if(error)throw error;
+      for(const row of data)documentIds.add(row.export_id);
+      if(data.length<PAGE)break;
+    }
+    return reply({ok:true,report:{...report,invoiceRows:report.invoiceRows.map(row=>({...row,pdfAvailable:documentIds.has(row.id)}))}});
   } catch {
     return reply({ok:false,error:"Could not load client billing. Refresh to try again."},500);
   }

@@ -10,6 +10,7 @@ import type { BillingReport } from "../../../lib/clientBilling";
 import styles from "./report.module.css";
 
 type Project={id:string;name:string};
+type BillingWithPDF=Omit<BillingReport,"invoiceRows"> & {invoiceRows:Array<BillingReport["invoiceRows"][number] & {pdfAvailable:boolean}>};
 const hours=(n:number)=>n.toFixed(2);
 const day=(v:string|null)=>v||"—";
 const loader=async (query="",signal?:AbortSignal)=>{
@@ -37,7 +38,7 @@ function Report(){
   const allowed=profile?.role==="owner"||profile?.role==="admin";
   const [projects,setProjects]=useState<Project[]>([]);
   const [selected,setSelected]=useState("");
-  const [report,setReport]=useState<BillingReport|null>(null);
+  const [report,setReport]=useState<BillingWithPDF|null>(null);
   const [failure,setFailure]=useState("");
   const [busy,setBusy]=useState(true);
   const [retry,setRetry]=useState(0);
@@ -63,7 +64,7 @@ function Report(){
         {projects.length>0&&<label>Client project<select value={selected} onChange={e=>setSelected(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
         <Button onClick={()=>setRetry(n=>n+1)} disabled={busy}>Refresh</Button>
         {visible&&<Button onClick={()=>download(visible)}>Export CSV</Button>}
-        {visible&&<a className={styles.invoiceLink} href={`/reports/client-invoice?project=${encodeURIComponent(visible.project.id)}`}>Create client invoice</a>}
+        {visible&&<a className={styles.invoiceLink} href={`/reports/client-invoice?project=${encodeURIComponent(visible.project.id)}`}>Open current invoice draft</a>}
       </section>
       {failure&&<p role="alert" className="card cardPad">{failure}</p>}
       {busy&&!failure&&<p role="status">Loading client billing…</p>}
@@ -75,10 +76,10 @@ function Report(){
         </div>
         <section className="card cardPad" aria-labelledby="client-invoices">
           <h2 id="client-invoices">Issued invoices</h2>
-          <p>Invoice dates and payout dates are tracked separately. These figures are billing records, not payroll expense.</p>
+          <p>Open an invoice to view or download its PDF. Imported invoices are reconciliation records; keep their original PDFs in your invoice archive.</p>
           <div className={styles.scroller} tabIndex={0} role="region" aria-label="Issued invoice table"><table className={styles.table}>
-            <thead><tr>{["Invoice","Service period","Billed hours","Amount","Status","Issued","Invoice due","Expected payout","Recorded paid date","Hours difference"].map(x=><th key={x} scope="col">{x}</th>)}</tr></thead>
-            <tbody>{visible.invoiceRows.map(i=><tr key={i.id}><th scope="row">{i.number||"Unnumbered invoice"}</th><td>{i.serviceStart} to {i.serviceEnd}</td><td>{hours(i.hours)}</td><td>{money(i.amount)}</td><td>{i.paid?"Paid":"Outstanding"}</td><td>{day(i.issued)}</td><td>{day(i.due)}</td><td>{day(i.expected)}</td><td>{day(i.paidDate)}</td><td>{hours(i.differenceHours)}</td></tr>)}</tbody>
+            <thead><tr>{["Invoice","PDF","Service period","Billed hours","Amount","Status","Issued","Invoice due","Expected payout","Recorded paid date","Hours difference"].map(x=><th key={x} scope="col">{x}</th>)}</tr></thead>
+            <tbody>{visible.invoiceRows.map(i=><tr key={i.id}><th scope="row">{i.number||"Unnumbered invoice"}</th><td>{i.pdfAvailable?<a className={styles.pdfLink} aria-label={`Open PDF for ${i.number||"invoice"}`} href={`/reports/client-invoice?${new URLSearchParams({project:selected,month:i.start.slice(0,7)})}`}>Open PDF</a>:<span className={styles.note}>Original not stored</span>}</td><td>{i.serviceStart} to {i.serviceEnd}</td><td>{hours(i.hours)}</td><td>{money(i.amount)}</td><td>{i.paid?"Paid":"Outstanding"}</td><td>{day(i.issued)}</td><td>{day(i.due)}</td><td>{day(i.expected)}</td><td>{day(i.paidDate)}</td><td>{hours(i.differenceHours)}</td></tr>)}</tbody>
           </table></div>
           <p className={styles.note}>Hours difference compares tracked hours for the billing period with billed hours. Service dates come from the issued invoice. Closed invoice amounts never change when worklogs change.</p>
         </section>

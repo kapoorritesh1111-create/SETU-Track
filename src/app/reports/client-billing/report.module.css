@@ -14,3 +14,5 @@
 .details small{display:block;color:var(--setu-muted)}
 .invoiceLink{align-self:center;display:inline-flex;padding:8px 12px;border-radius:7px;background:#183b37;color:#fff;font-weight:650;text-decoration:none}
 .invoiceLink:hover{background:#23544d}.invoiceLink:focus-visible{outline:2px solid #4cbcb0;outline-offset:3px}
+
+.pdfLink{font-weight:700;text-decoration:underline;text-underline-offset:3px}.pdfLink:focus-visible{outline:2px solid currentColor;outline-offset:3px}

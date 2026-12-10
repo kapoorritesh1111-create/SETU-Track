@@ -309,15 +309,15 @@ function PayrollReportPageContent() {
   return (
     <AppShell
       title="Payroll Report"
-      subtitle="Finance-ready payroll visibility for active time-entry workers, project summaries, and payment confirmation."
+      subtitle="Review hours and payroll by project or contractor."
       right={headerRight}
     >
       <div className="setuReportPage">
         <div className="setuCommandHero" style={{ marginBottom: 0 }}>
           <div>
             <div className="setuSectionEyebrow">Connected workspace</div>
-            <h2 className="setuCommandTitle">Payroll report is the finance-depth surface behind the command center.</h2>
-            <p className="setuCommandText">Use the same active period from dashboard or analytics, then switch between project, contractor, and register views without losing financial context.</p>
+            <h2 className="setuCommandTitle">Review payroll by period</h2>
+            <p className="setuCommandText">Use Closed only for finalized payroll. Open + Closed includes provisional figures and is not a payment instruction.</p>
           </div>
           <div className="setuHeaderActions">
             <span className="pill">{payload?.range.start || start || "Range"} → {payload?.range.end || end || ""}</span>

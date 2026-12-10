@@ -793,7 +793,7 @@ function SetuTrackInner() {
           <div className="tsCommandEyebrow">Connect · Grow · Track</div>
           <h2 className="tsCommandTitle">Weekly time entry workspace</h2>
           <p className="tsCommandText">
-            Log time quickly, keep each day clean, and submit only when the full week is ready for review.
+            Choose a day and select Add line. Pick the project and enter your hours, then select Save draft. Submit week sends the full week for approval.
           </p>
         </div>
         <div className="tsCommandMeta">
