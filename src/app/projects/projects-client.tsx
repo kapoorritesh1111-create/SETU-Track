@@ -19,6 +19,7 @@ import { SummaryBar } from "../../components/ui/SummaryBar";
 import { StatCard } from "../../components/ui/StatCard";
 import { presetLabel, presetToRange, type DatePreset } from "../../lib/dateRanges";
 import { formatMoney, formatDateRange } from "../../lib/format";
+import { scopedProjectIds } from "../../lib/clientBilling";
 import { getProjectRiskSummary } from "../../lib/opsNotifications";
 
 type WeekStart = "sunday" | "monday";
@@ -31,6 +32,7 @@ type Project = {
   is_active: boolean;
   org_id: string;
   week_start?: WeekStart | null;
+  parent_id?: string | null;
   budget_hours?: number | null;
   budget_amount?: number | null;
   budget_currency?: string | null;
@@ -247,7 +249,7 @@ function closeCreate() {
     if (isManagerOrAdmin) {
       const { data, error } = await supabase
         .from("projects")
-        .select("id, name, is_active, org_id, week_start, budget_hours, budget_amount, budget_currency")
+        .select("id, name, is_active, org_id, week_start, parent_id, budget_hours, budget_amount, budget_currency")
         .eq("org_id", profile.org_id)
         .order("name", { ascending: true });
 
@@ -260,7 +262,7 @@ function closeCreate() {
       // contractor: only assigned projects
       const { data, error } = await supabase
         .from("project_members")
-        .select("project_id, projects:project_id (id, name, is_active, org_id, week_start, budget_hours, budget_amount, budget_currency)")
+        .select("project_id, projects:project_id (id, name, is_active, org_id, week_start, parent_id, budget_hours, budget_amount, budget_currency)")
         .eq("profile_id", profile.id)
         .eq("is_active", true);
 
@@ -429,6 +431,15 @@ function closeCreate() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.org_id, projects, rangeStart, rangeEnd]);
 
+
+  // Keep direct hours for org totals and add a separate rollup on a parent only.
+  const rolledHours = useMemo(() => {
+    const links = projects.map(p => ({id:p.id,name:p.name,parent_id:p.parent_id ?? null}));
+    const parents = new Set(links.map(p=>p.parent_id).filter(Boolean));
+    return Object.fromEntries(links.filter(p=>parents.has(p.id)).map(p=>[
+      p.id, scopedProjectIds(p.id,links).reduce((n,id)=>n+(actualsMap[id]?.hours||0),0),
+    ]));
+  }, [projects,actualsMap]);
 
   const assignedProjectIds = useMemo(() => {
     return new Set(
@@ -1261,6 +1272,7 @@ function closeCreate() {
                   <div style={{ display: "grid", gap: 6 }}>
                     <strong>{formatMoney(actual.amount, p.budget_currency || "USD")}</strong>
                     <div className="muted" style={{ fontSize: 12 }}>{actual.hours.toFixed(2)} hrs • {actual.pending} pending</div>
+                    {rolledHours[p.id] !== undefined && <div style={{ fontSize: 12, fontWeight: 700 }}>{rolledHours[p.id].toFixed(2)} hrs including subprojects</div>}
                     {Number(p.budget_amount || 0) > 0 ? (
                       <div style={{ display: "grid", gap: 4 }}>
                         <div style={{ height: 6, borderRadius: 999, background: "var(--border-soft, rgba(148,163,184,0.18))", overflow: "hidden" }}>

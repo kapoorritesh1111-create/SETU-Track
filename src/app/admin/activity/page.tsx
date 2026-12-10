@@ -29,6 +29,7 @@ export default function AdminActivityPage() {
 
 function AdminActivityInner() {
   const { profile, loading } = useProfile() as any;
+  const canViewActivity = profile?.role === "owner" || profile?.role === "admin";
   const [auditRows, setAuditRows] = useState<AuditRow[]>([]);
   const [exportRows, setExportRows] = useState<ExportEvent[]>([]);
   const [runRows, setRunRows] = useState<PayrollRun[]>([]);
@@ -36,7 +37,7 @@ function AdminActivityInner() {
   const [busy, setBusy] = useState(true);
 
   useEffect(() => {
-    if (!profile?.org_id || !["owner", "admin"].includes(profile?.role || "")) return;
+    if (!profile?.org_id || !canViewActivity) return;
     let mounted = true;
     (async () => {
       setBusy(true);
@@ -55,13 +56,13 @@ function AdminActivityInner() {
       }
     })();
     return () => { mounted = false; };
-  }, [profile?.org_id, profile?.role]);
+  }, [profile?.org_id, canViewActivity]);
 
   if (loading) {
     return <SetuPage title="Activity" subtitle="Audit, payroll, and export events across the workspace"><LoadingState title="Loading activity" description="Reading audit, export, and payroll timelines." /></SetuPage>;
   }
 
-  if (profile?.role !== "admin") {
+  if (!canViewActivity) {
     return <SetuPage title="Activity" subtitle="Audit, payroll, and export events across the workspace"><div className="alert alertWarn">Admin access required.</div></SetuPage>;
   }
 

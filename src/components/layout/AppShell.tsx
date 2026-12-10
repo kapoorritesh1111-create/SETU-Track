@@ -102,6 +102,7 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
         items: [
           { label: "Payroll", href: "/reports/payroll", icon: <BadgeDollarSign size={16} />, hideIf: (r: string) => r === "contractor" },
           { label: "Analytics", href: "/analytics", icon: <ChartColumnBig size={16} />, hideIf: (r: string) => r === "contractor" },
+          { label: "Client billing", href: "/reports/client-billing", icon: <FileText size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
           { label: "Payroll runs", href: "/reports/payroll-runs", icon: <FileText size={16} />, hideIf: (r: string) => r !== "admin" && r !== "owner" },
         ],
       },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabaseBrowser";
 import { apiJson } from "../../../lib/api/client";
@@ -8,6 +8,8 @@ import { presetLabel, presetToRange, previousRangeFor, type DatePreset } from ".
 import { formatDateRange, formatDateTime, formatMoney } from "../../../lib/format";
 import { buildOpsNotifications, severityLabel } from "../../../lib/opsNotifications";
 import DateRangeToolbar from "../../ui/DateRangeToolbar";
+import ErrorState from "../../ui/ErrorState";
+import LoadingState from "../../ui/LoadingState";
 import { EmptyState } from "../../ui/EmptyState";
 import { StatusChip } from "../../ui/StatusChip";
 
@@ -85,7 +87,9 @@ export default function AdminDashboard({ orgId }: { orgId: string; userId: strin
   const [events, setEvents] = useState<ExportEvent[]>([]);
   const [payrollRuns, setPayrollRuns] = useState<PayrollRunLite[]>([]);
   const [projectBudgets, setProjectBudgets] = useState<ProjectBudgetLite[]>([]);
-  const [busy, setBusy] = useState(false);
+  const activeLoad = useRef(0);
+  const [busy, setBusy] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [message, setMessage] = useState("");
   const [periodLocked, setPeriodLocked] = useState(false);
   const [lockedAt, setLockedAt] = useState<string | null>(null);
@@ -113,7 +117,9 @@ export default function AdminDashboard({ orgId }: { orgId: string; userId: strin
   }
 
   async function load() {
+    const requestId = ++activeLoad.current;
     setBusy(true);
+    setLoadFailed(false);
     setMessage("");
     try {
       const currentEntryQuery = supabase
@@ -178,6 +184,7 @@ export default function AdminDashboard({ orgId }: { orgId: string; userId: strin
         exportPromise,
       ]);
 
+      if (requestId !== activeLoad.current) return;
       if (currentErr || previousErr || contractorErr || runErr || budgetErr) {
         throw new Error(currentErr?.message || previousErr?.message || contractorErr?.message || runErr?.message || budgetErr?.message || "Failed to load dashboard");
       }
@@ -192,7 +199,8 @@ export default function AdminDashboard({ orgId }: { orgId: string; userId: strin
       setPeriodLocked(!!lockStatus.locked);
       setLockedAt(lockStatus.locked_at || null);
       setEvents(exportResponse.events || []);
-    } catch (e: any) {
+    } catch {
+      if (requestId !== activeLoad.current) return;
       setRows([]);
       setPreviousRows([]);
       setContractors([]);
@@ -201,15 +209,16 @@ export default function AdminDashboard({ orgId }: { orgId: string; userId: strin
       setPreviousSummary(null);
       setEvents([]);
       setProjectBudgets([]);
-      setMessage(e?.message || "Failed to load dashboard");
+      setLoadFailed(true);
     } finally {
-      setBusy(false);
+      if (requestId === activeLoad.current) setBusy(false);
     }
   }
 
   useEffect(() => {
     if (!orgId || !startDate || !endDate) return;
     void load();
+    return () => { activeLoad.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orgId, startDate, endDate]);
 
@@ -319,7 +328,7 @@ export default function AdminDashboard({ orgId }: { orgId: string; userId: strin
       monthlyTrend,
       opsNotifications,
     };
-  }, [rows, previousRows, contractors, summary, previousSummary, projectBudgets, periodLocked, previousRange.start, previousRange.end, startDate, endDate]);
+  }, [rows, previousRows, contractors, summary, previousSummary, projectBudgets, periodLocked, events.length, previousRange.start, previousRange.end, startDate, endDate]);
 
   async function previewClose() {
     try {
@@ -365,7 +374,7 @@ export default function AdminDashboard({ orgId }: { orgId: string; userId: strin
     { label: "Pending approvals", value: String(insights.pendingApprovals), hint: `${insights.submittedHours.toFixed(2)} hrs awaiting review` },
   ];
 
-  if (!busy && rows.length === 0 && !message) {
+  if (busy || loadFailed || (rows.length === 0 && !message)) {
     return (
       <div className="setuDashboardWrap">
         <div className="setuWorkspaceHero">
@@ -385,9 +394,15 @@ export default function AdminDashboard({ orgId }: { orgId: string; userId: strin
             busy={busy}
           />
         </div>
-        <div className="card cardPad">
-          <EmptyState title="No activity in this period" description="Try a broader date range or send contractors to My Work to start logging time." action={<button className="btnPrimary" onClick={() => router.push("/timesheet")}>Open My Work</button>} />
-        </div>
+        {busy ? (
+          <LoadingState title="Loading dashboard" description="Reading the selected period before showing totals." />
+        ) : loadFailed ? (
+          <ErrorState message="Dashboard totals couldn't be loaded for this period." onRetry={() => void load()} />
+        ) : (
+          <div className="card cardPad">
+            <EmptyState title="No activity in this period" description="Try a broader date range or send contractors to My Work to start logging time." action={<button className="btnPrimary" onClick={() => router.push("/timesheet")}>Open My Work</button>} />
+          </div>
+        )}
       </div>
     );
   }

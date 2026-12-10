@@ -1,0 +1,14 @@
+.toolbar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.toolbar label{display:grid;gap:6px;font-weight:700;min-width:min(260px,100%)}
+.toolbar select{padding:10px;border:1px solid var(--setu-border);background:var(--setu-surface);color:inherit;border-radius:10px;min-height:40px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:12px}
+.metrics h3{font-size:.88rem;margin:0 0 8px}
+.metrics strong{font-size:clamp(1.25rem,2vw,1.65rem);font-variant-numeric:tabular-nums}
+.metrics p,.note{color:var(--setu-muted);font-size:.85rem;margin:.35rem 0 0}
+.scroller{overflow:auto;max-width:100%;outline-offset:3px;margin-block:12px}
+.table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}
+.table th,.table td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--setu-border);white-space:nowrap}
+.details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:15px}
+.details ul{padding:0;margin:10px 0 0;list-style:none}
+.details li{border-top:1px solid var(--setu-border);padding:9px 0}
+.details small{display:block;color:var(--setu-muted)}

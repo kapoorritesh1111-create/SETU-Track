@@ -219,7 +219,7 @@ export async function GET(req: Request) {
       rangeEnd = fallback.end;
     }
 
-    const isAdmin = profile.role === "admin";
+    const isAdmin = profile.role === "owner" || profile.role === "admin";
     const isManager = profile.role === "manager";
     const actorId = profile.id;
 
@@ -512,8 +512,8 @@ export async function GET(req: Request) {
 
     if (scope === "open_and_closed") {
       const { data: timeEntriesRaw, error: timeEntriesErr } = await supa
-        .from("time_entries")
-        .select("id,user_id,project_id,entry_date,status,lunch_hours,time_in,time_out,hourly_rate_snapshot")
+        .from("v_time_entries")
+        .select("id,user_id,project_id,entry_date,hours_worked,hourly_rate_snapshot")
         .eq("org_id", profile.org_id)
         .gte("entry_date", rangeStart)
         .lte("entry_date", rangeEnd);
@@ -548,7 +548,7 @@ export async function GET(req: Request) {
           role: null,
         };
 
-        const hours = Math.max(0, 8 - asNumber(entry.lunch_hours));
+        const hours = asNumber(entry.hours_worked);
         const amount = hours * asNumber(entry.hourly_rate_snapshot);
         const key = projectPeriodKey(projectId, rangeStart, rangeEnd);
         const linkedExport = exportByProjectPeriod.get(key) || null;
