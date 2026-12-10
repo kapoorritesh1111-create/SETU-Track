@@ -68,8 +68,11 @@ export default function LoginPage() {
     <div className="setuLoginPage">
       <div className="setuLoginHero">
         <div className="setuLoginHeroInner">
-          <img src="/brand/setu-track-logo.png" alt="SETU TRACK" className="setuLoginLogo" />
-          <div className="setuLoginEyebrow">Connect grow track</div>
+          <div className="setuLoginBrand">
+            <img src="/brand/track-mark-v3.webp" width={52} height={52} alt="" />
+            <img className="mwHeaderBrandDark" src="/brand/track-mark-sage-v3.webp" width={52} height={52} alt="" />
+            <span>SETU Track</span>
+          </div>
           <h1>Connect teams, grow delivery confidence, and track payroll operations in one SETU workspace.</h1>
           <p>
             Keep project time, payroll runs, analytics, receipts, and finance-ready exports aligned across admins, managers, and contractors.

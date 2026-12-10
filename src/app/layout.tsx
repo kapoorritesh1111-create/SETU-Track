@@ -6,28 +6,28 @@ export const metadata = {
   title: "SETU TRACK",
   description:
     "SETU TRACK by SETU GROUP — connect grow track — workforce time tracking, payroll operations, analytics, and export control.",
-  manifest: "/site.webmanifest",
+  manifest: "/site.webmanifest?v=3",
   applicationName: "SETU Track",
   icons: {
     icon: [
-      { url: "/favicon.ico" },
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon.ico?v=3" },
+      { url: "/favicon-16x16.png?v=3", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32x32.png?v=3", sizes: "32x32", type: "image/png" },
     ],
-    apple: "/apple-touch-icon.png",
+    apple: "/apple-touch-icon.png?v=3",
   },
   openGraph: {
     title: "SETU TRACK",
     description:
       "Finance-ready timesheets, payroll runs, exports, and contractor operations in one command workspace.",
-    images: ["/social/og-image.png"],
+    images: ["/marketing/track-social-v3.jpg"],
   },
   twitter: {
     card: "summary_large_image",
     title: "SETU TRACK",
     description:
       "Finance-ready timesheets, payroll runs, exports, and contractor operations in one command workspace.",
-    images: ["/social/twitter-card.png"],
+    images: ["/marketing/track-social-v3.jpg"],
   },
 };
 

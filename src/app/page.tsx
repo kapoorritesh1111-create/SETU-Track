@@ -9,7 +9,7 @@ import styles from "./track-marketing.module.css";
 const siteUrl = "https://www.setutrack.com/";
 const title = "SETU Track | Project time, approvals and payroll preparation";
 const description = "Log project hours, approve timesheets and export payroll-ready records in one workspace for project teams.";
-const socialImage = `${siteUrl}marketing/track-social-v2.jpg`;
+const socialImage = `${siteUrl}marketing/track-social-v3.jpg`;
 const walkthrough = "mailto:hello@setugroups.com?subject=SETU%20Track%20walkthrough&body=Hi%20SETU%20Groups%2C%0A%0AI%E2%80%99d%20like%20to%20see%20how%20SETU%20Track%20could%20work%20for%20our%20team.%0A%0ACompany%3A%20%0ATeam%20size%3A%20%0AWhat%20we%20want%20to%20improve%3A%20";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   alternates: { canonical: siteUrl },
   openGraph: {
     type: "website", url: siteUrl, title, description, siteName: "SETU Track",
-    images: [{ url: socialImage, width: 1200, height: 630, alt: "SETU Track dashboard preview with sample data" }],
+    images: [{ url: socialImage, width: 1200, height: 630, alt: "SETU Track, project time and approvals" }],
   },
   twitter: { card: "summary_large_image", title, description, images: [socialImage] },
 };
@@ -27,17 +27,17 @@ const screenshotRoot = "/marketing/workflow/";
 const workflow = [
   {
     title: "Log project time", text: "Pick a project and date, save a draft, then review and submit the week. On mobile, open the day you want to work on.",
-    screenshot: "grid-v2.webp", width: 1120, height: 680,
+    screenshot: "grid-v3.webp", width: 1120, height: 680,
     alt: "Weekly project timesheet with a date selected and the time-entry editor open.",
   },
   {
     title: "Review submitted hours", text: "Managers see submissions for their team in one approval queue. They can review an entry before approving or sending it back.",
-    screenshot: "review-v2.webp", width: 1120, height: 680,
+    screenshot: "review-v3.webp", width: 1120, height: 680,
     alt: "SETU Track Approvals workspace showing a synthetic submission ready for review.",
   },
   {
     title: "Prepare payroll", text: "Finance reviews the payroll report and exports records. Client invoices are a separate workflow.",
-    screenshot: "payroll-v2.webp", width: 1120, height: 680,
+    screenshot: "payroll-v3.webp", width: 1120, height: 680,
     alt: "SETU Track payroll workspace with sample payroll periods.",
   },
 ] as const;
@@ -78,7 +78,7 @@ export default function HomePage() {
       <header className={styles.header}>
         <div className={`${styles.wrap} ${styles.nav}`}>
           <Link className={styles.brand} href="/" aria-label="SETU Track home">
-            <Image src="/marketing/track-mark.webp" width={36} height={33} alt="" unoptimized />
+            <Image src="/brand/track-mark-v3.webp" width={34} height={34} alt="" unoptimized />
             <span>SETU <strong>Track</strong></span>
           </Link>
           <nav aria-label="Main navigation">
@@ -104,8 +104,8 @@ export default function HomePage() {
               <div className={styles.windowBar}><span>Inside SETU Track</span><span>Product walkthrough</span></div>
               <TrackHeroMotion />
               <figcaption className={styles.figcaption}><span>Actual app · sample data</span>
-                <a href={`${screenshotRoot}grid-v2.webp`}>View desktop <ArrowUpRight aria-hidden="true" size={13} /></a>
-                <a href={`${screenshotRoot}mobile-v2.webp`}>View mobile <ArrowUpRight aria-hidden="true" size={13} /></a>
+                <a href={`${screenshotRoot}grid-v3.webp`}>View desktop <ArrowUpRight aria-hidden="true" size={13} /></a>
+                <a href={`${screenshotRoot}mobile-v3.webp`}>View mobile <ArrowUpRight aria-hidden="true" size={13} /></a>
               </figcaption>
             </figure>
           </div>

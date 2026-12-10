@@ -1769,3 +1769,21 @@ html[data-theme="dark"] :is(.setuCompareValue,.setuTrendCard strong).isNegative 
   .analyticsHero .setuRangeToolbar.isCompact .setuField { min-width: 0; }
 }
 @media (max-width:360px) { .analyticsPage .analyticsKpis { grid-template-columns: minmax(0,1fr); } }
+
+/* SETU Track product mark; organization identity remains separate. */
+.mwHeaderBrand { gap: 7px; }
+.mwHeaderBrandMark { width: 32px; height: 34px; background: none; border: 0; flex: 0 0 32px; }
+.mwHeaderBrandMark img { width: 28px; height: 28px; object-fit: contain; }
+.mwHeaderBrandTitle { letter-spacing: -.015em; color: var(--setu-ink, #153b2c); font-weight: 850; white-space: nowrap; }
+.mwSidebarBrandHero { display: flex; align-items: center; text-align: left; gap: 11px; padding: 10px 8px; background: none; max-width: 100%; }
+.mwSidebarBrandMark, .mwSidebarBrandMarkCompact { width: 39px; height: 39px; flex: 0 0 39px; background: none; border: 0; }
+.mwSidebarKnot, .mwSidebarKnotCompact { width: 34px; height: 34px; object-fit: contain; }
+.mwSidebarBrandCopy { gap: 3px; min-width: 0; }
+.mwSidebarBrandTitle { font-size: 18px; letter-spacing: -.025em; white-space: nowrap; }
+.mwSidebarEyebrow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 650; }
+.setuLoginBrand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; color: #12392a; font-size: clamp(22px, 4vw, 30px); font-weight: 850; letter-spacing: -.04em; }
+.setuLoginBrand img { object-fit: contain; }
+.mwHeaderBrandDark { display: none; }
+html[data-theme="dark"] .mwHeaderBrandMark picture, html[data-theme="dark"] .setuLoginBrand img:not(.mwHeaderBrandDark) { display: none; }
+html[data-theme="dark"] .mwHeaderBrandDark { display: block; }
+html[data-theme="dark"] :is(.mwHeaderBrandTitle, .setuLoginBrand) { color: #eaf4eb; }

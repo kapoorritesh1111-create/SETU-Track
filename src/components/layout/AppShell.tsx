@@ -196,11 +196,13 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
             aria-label="Go to Home"
           >
             <span className="mwHeaderBrandMark">
-              <img src="/brand/setu-track-symbol.png" alt="" aria-hidden="true" />
+              <picture>
+                <img src="/brand/track-mark-v3.webp" alt="" aria-hidden="true" width={30} height={30} />
+              </picture>
+              <img className="mwHeaderBrandDark" src="/brand/track-mark-sage-v3.webp" alt="" aria-hidden="true" width={30} height={30} />
             </span>
             <span className="mwHeaderBrandText">
-              <span className="mwHeaderBrandTitle">SETU TRACK</span>
-              <span className="mwHeaderBrandTag">Connect grow track</span>
+              <span className="mwHeaderBrandTitle">SETU Track</span>
             </span>
           </button>
         </div>
@@ -291,15 +293,14 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
             <span className="mwSidebarBrandMark mwSidebarBrandMarkCompact">
               <img
                 className="mwSidebarKnot mwSidebarKnotCompact"
-                src="/brand/setu-track-symbol.png"
+                src="/brand/track-mark-sage-v3.webp"
                 alt=""
                 aria-hidden="true"
               />
             </span>
             <span className="mwSidebarBrandCopy">
-              <span className="mwSidebarEyebrow">{orgName}</span>
-              <span className="mwSidebarBrandTitle">SETU TRACK</span>
-              <span className="mwSidebarBrandCaption">Connect grow track</span>
+              <span className="mwSidebarBrandTitle">SETU Track</span>
+              <span className="mwSidebarEyebrow" title={orgName}>{orgName}</span>
             </span>
           </button>
         </div>
@@ -346,12 +347,11 @@ export default function AppShell({ title, subtitle, right, children }: Props) {
                 aria-label="Go to Home"
               >
                 <span className="mwSidebarBrandMark">
-                  <img className="mwSidebarKnot" src="/brand/setu-track-symbol.png" alt="" aria-hidden="true" />
+                  <img className="mwSidebarKnot" src="/brand/track-mark-sage-v3.webp" alt="" aria-hidden="true" />
                 </span>
                 <span className="mwSidebarBrandCopy">
-                  <span className="mwSidebarEyebrow">{orgName}</span>
-                  <span className="mwSidebarBrandTitle">SETU TRACK</span>
-                  <span className="mwSidebarBrandCaption">Connect grow track</span>
+                  <span className="mwSidebarBrandTitle">SETU Track</span>
+                  <span className="mwSidebarEyebrow" title={orgName}>{orgName}</span>
                 </span>
               </button>
 

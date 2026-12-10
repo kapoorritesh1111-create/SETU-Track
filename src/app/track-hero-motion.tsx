@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./track-marketing.module.css";
 
-const poster = "/marketing/workflow/grid-v2.webp";
-const footage = "/marketing/workflow/track-overview-v2.mp4";
+const poster = "/marketing/workflow/grid-v3.webp";
+const footage = "/marketing/workflow/track-overview-v3.mp4";
 
 export default function TrackHeroMotion() {
   const video = useRef<HTMLVideoElement>(null);
@@ -24,7 +24,7 @@ export default function TrackHeroMotion() {
   return (
     <div className={styles.motion}>
       <picture>
-        <source media="(max-width: 880px)" srcSet="/marketing/workflow/mobile-v2.webp" />
+        <source media="(max-width: 880px)" srcSet="/marketing/workflow/mobile-v3.webp" />
         <Image unoptimized src={poster} alt="SETU Track My week showing sample entries by project and date." width={1120} height={680} fetchPriority="high" />
       </picture>
       {eligible && !failed && <>
