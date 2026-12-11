@@ -127,3 +127,141 @@
   .hero .primary, .hero .textLink { font-size: 13px; }
   .hero .primary { padding-inline: 12px; }
 }
+
+/* The motion is confined to the visual; the headline, links and workflow
+   captions stay live, readable and stable at every screen size. */
+.header {
+  background: #102820;
+  color: #f2f8ef;
+  border-bottom-color: #3a5549;
+}
+.header .workflowLink { color: #d7e6d9; }
+.header .signIn { border-color: #6a8d79; }
+.header .signIn:hover { background: #24483b; }
+.header a:focus-visible, .hero a:focus-visible { outline-color: #d8f8db; }
+.hero {
+  border-bottom-color: #29493a;
+  background:
+    radial-gradient(ellipse at 83% 49%, #285345 0%, transparent 63%),
+    linear-gradient(116deg, #0a211b, #142f27);
+}
+.heroGrid {
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.1fr);
+  gap: clamp(30px, 5.5vw, 82px);
+  padding-block: clamp(62px, 7.45vw, 106px);
+}
+.hero h1 {
+  margin-top: 15px;
+  font-family: TrackText, system-ui, sans-serif;
+  font-size: clamp(42px, 4.2vw, 61px);
+  font-weight: 670;
+  line-height: 1.04;
+  letter-spacing: -.06em;
+  color: #f2f8ef;
+}
+.hero h1 span:last-child { color: inherit; }
+.hero .kicker {
+  color: #a9d9b6;
+  font-size: 12px;
+  letter-spacing: .15em;
+}
+.hero .lead { color: #c9dcd0; }
+.hero .primary { background: #bce9c7; color: #142f26; }
+.hero .primary:hover { background: #d3f3d6; }
+.hero .textLink { color: #dfefe3; }
+
+.motionPreview { min-width: 0; margin: 0; }
+.motionEyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #d9ebdd;
+  font-size: 11px;
+  font-weight: 720;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.motionEyebrow small {
+  border: 1px solid #729784;
+  border-radius: 11px;
+  padding: 4px 9px;
+  color: #d5e9db;
+  font-size: 10px;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+.motionViewport {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1120 / 680;
+  border: 1px solid #749181;
+  border-radius: 12px;
+  background: #edf5ef;
+  box-shadow: 0 20px 40px -14px #06180fcc;
+}
+.motionViewport :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.motionViewport video { visibility: hidden; pointer-events: none; }
+.motionViewport video[data-ready=true] { visibility: visible; }
+.motionCaption {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 10px;
+  color: #d9ebdd;
+}
+.motionCaption ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.motionCaption li + li::before { content: ""; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: #a9d9b6; margin: 0 8px 2px 0; }
+.motionCaption .motionToggle {
+  position: static;
+  min-width: 62px;
+  border: 1px solid #759984;
+  color: #eef8ef;
+  background: #1a3a2d;
+  cursor: pointer;
+}
+.motionCaption .motionToggle:hover { background: #2b5846; }
+.workflowDemo { margin-top: clamp(24px, 4vw, 42px); max-width: 620px; }
+
+@media (max-width: 880px) {
+  .heroGrid { grid-template-columns: minmax(0,1fr); gap: 27px; }
+  .hero h1 { max-width: 17ch; }
+  .motionPreview { max-width: 650px; }
+}
+@media (max-width: 620px) {
+  .heroGrid { padding-block: 38px 30px; }
+  .hero h1 { font-size: clamp(35px, 10vw, 55px); }
+  .hero .kicker { font-size: 10px; }
+  .hero .lead { font-size: 16px; }
+  .motionCaption ol { font-size: 11px; column-gap: 7px; }
+  .motionCaption li + li::before { margin-right: 6px; }
+}
+@media (max-width: 480px) {
+  .motionViewport picture img { object-position: center 11%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motionPreview :is(video, .motionToggle) { display: none; }
+}

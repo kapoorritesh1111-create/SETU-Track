@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import TrackWorkflowDemo from "./track-workflow-demo";
+import TrackHeroMotion from "./track-hero-motion";
 import TrackWorkspaceRedirect from "./track-workspace-redirect";
 import styles from "./track-marketing.module.css";
 
@@ -100,7 +101,7 @@ export default function HomePage() {
                 <a className={styles.textLink} href="#workflow">See the real screens ↓</a>
               </div>
             </div>
-            <TrackWorkflowDemo />
+            <TrackHeroMotion />
           </div>
         </section>
 
@@ -108,7 +109,7 @@ export default function HomePage() {
           <p className={styles.kicker}>See the actual workflow</p>
           <h2 id="workflow-heading">One timesheet, start to finish.</h2>
           <p className={styles.workflowIntro}>From the first time entry to finance. These screens use sample data.</p>
-          <div className={styles.proofLinks}><a className={styles.textLink} href={`${screenshotRoot}track-overview-v3.mp4`}>Watch the 12-second walkthrough <ArrowUpRight aria-hidden="true" size={14} /></a><a className={styles.textLink} href={`${screenshotRoot}mobile-v3.webp`}>See the mobile timesheet <ArrowUpRight aria-hidden="true" size={14} /></a></div>
+          <div className={styles.proofLinks}><a className={styles.textLink} href={`${screenshotRoot}track-hero-v4.mp4`}>Watch the 12-second walkthrough <ArrowUpRight aria-hidden="true" size={14} /></a><a className={styles.textLink} href={`${screenshotRoot}mobile-v3.webp`}>See the mobile timesheet <ArrowUpRight aria-hidden="true" size={14} /></a></div>
           <ol className={styles.steps}>
             {workflow.map((step) => (
               <li key={step.title}>
@@ -123,6 +124,7 @@ export default function HomePage() {
               </li>
             ))}
           </ol>
+          <div className={styles.workflowDemo}><TrackWorkflowDemo /></div>
           <div className={styles.procurement} aria-labelledby="finance-heading">
             <h3 id="finance-heading">What finance and IT should know</h3>
             <dl>
