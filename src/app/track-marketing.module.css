@@ -265,3 +265,21 @@
 @media (prefers-reduced-motion: reduce) {
   .motionPreview :is(video, .motionToggle) { display: none; }
 }
+
+.language { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; font-size: 12px; }
+.language a { min-height: 44px; display: inline-flex; align-items: center; border-radius: 7px; padding-inline: 5px; }
+.language a[aria-current=true] { background: #24483b; text-decoration: underline; text-underline-offset: 4px; }
+.site[lang=ka] :is(h1,h2) { font-family: system-ui, sans-serif; letter-spacing: -.025em; line-height: 1.16; overflow-wrap: anywhere; }
+.site[lang=ka] .hero h1 { font-size: clamp(33px, 4vw, 56px); }
+.cookieNotice { z-index: 10; position: fixed; inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); max-width: 670px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 13px; background: #fff; color: var(--ink); box-shadow: 0 9px 32px #10282032; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.cookieNotice > div { flex: 1 1 260px; min-width: 0; }
+.cookieNotice p { color: var(--muted); margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
+.cookieNotice a, .cookiePolicy a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.cookieNotice a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
+.cookieNotice button { min-height: 44px; padding-inline: 16px; border: 1px solid var(--accent); border-radius: 8px; background: #fff; color: var(--accent); font-weight: 700; }
+.cookieNotice button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.cookiePolicy { max-width: 790px; padding-block: 28px 44px; scroll-margin-top: 12px; }
+.cookiePolicy h2 { font-size: 25px; }
+.cookiePolicy p, .cookiePolicy dl { margin-top: 10px; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+.cookiePolicy dl > div { padding-block: 7px; }
+@media (max-width: 470px) { .nav { flex-wrap: wrap; gap: 4px 7px; padding-block: 6px; } .nav nav { gap: 7px; } .nav .signIn { padding-inline: 8px; font-size: 14px; } .brand { font-size: 18px; gap: 5px; } }

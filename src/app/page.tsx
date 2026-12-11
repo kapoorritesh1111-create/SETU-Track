@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { TRACK_LANGUAGE_HEADER, trackLanguage, type TrackMarketingLanguage } from "../lib/trackMarketingLanguage";
+import { trackMarketingCopy, type TrackCopy } from "./track-marketing-copy";
+import { TrackPrivacy } from "./track-marketing-privacy";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -8,43 +12,35 @@ import TrackWorkspaceRedirect from "./track-workspace-redirect";
 import styles from "./track-marketing.module.css";
 
 const siteUrl = "https://www.setutrack.com/";
-const title = "SETU Track | Project time, approvals and payroll preparation";
-const description = "Log project hours, approve timesheets and export payroll-ready records in one workspace for project teams.";
 const socialImage = `${siteUrl}marketing/track-social-v3.jpg`;
 const walkthrough = "mailto:hello@setugroups.com?subject=SETU%20Track%20walkthrough&body=Hi%20SETU%20Groups%2C%0A%0AI%E2%80%99d%20like%20to%20see%20how%20SETU%20Track%20could%20work%20for%20our%20team.%0A%0ACompany%3A%20%0ATeam%20size%3A%20%0AWhat%20we%20want%20to%20improve%3A%20";
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: siteUrl },
-  openGraph: {
-    type: "website", url: siteUrl, title, description, siteName: "SETU Track",
-    images: [{ url: socialImage, width: 1200, height: 630, alt: "SETU Track, project time and approvals" }],
-  },
-  twitter: { card: "summary_large_image", title, description, images: [socialImage] },
-};
+function currentLanguage(): TrackMarketingLanguage {
+  return trackLanguage(headers().get(TRACK_LANGUAGE_HEADER)) ?? "en";
+}
+
+export function generateMetadata(): Metadata {
+  const lang = currentLanguage();
+  const { title, description, socialAlt } = trackMarketingCopy[lang];
+  const canonical = `${siteUrl}?lang=${lang}`;
+  return {
+    title,
+    description,
+    alternates: { canonical, languages: { en: `${siteUrl}?lang=en`, ka: `${siteUrl}?lang=ka`, "x-default": siteUrl } },
+    openGraph: {
+      type: "website", url: canonical, title, description, siteName: "SETU Track",
+      locale: lang === "ka" ? "ka_GE" : "en_US",
+      images: [{ url: socialImage, width: 1200, height: 630, alt: socialAlt }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [socialImage] },
+  };
+}
 
 const screenshotRoot = "/marketing/workflow/";
-const workflow = [
-  {
-    title: "Log project time", text: "Pick a project and date, save a draft, then review and submit the week. On mobile, open the day you want to work on.",
-    screenshot: "grid-v3.webp", width: 1120, height: 680,
-    alt: "Weekly project timesheet with a date selected and the time-entry editor open.",
-  },
-  {
-    title: "Review submitted hours", text: "Managers see submissions for their team in one approval queue. They can review an entry before approving or sending it back.",
-    screenshot: "review-v3.webp", width: 1120, height: 680,
-    alt: "SETU Track Approvals workspace showing a synthetic submission ready for review.",
-  },
-  {
-    title: "Prepare payroll", text: "Finance reviews the payroll report and exports records. Client invoices are a separate workflow.",
-    screenshot: "payroll-v3.webp", width: 1120, height: 680,
-    alt: "SETU Track payroll workspace with sample payroll periods.",
-  },
-] as const;
+const workflowScreens = ["grid-v3.webp", "review-v3.webp", "payroll-v3.webp"] as const;
 
-function WalkthroughLink() {
-  return <a className={styles.primary} href={walkthrough}>Request a walkthrough <ArrowUpRight aria-hidden="true" size={17} /></a>;
+function WalkthroughLink({ label }: { label: TrackCopy["walkthrough"] }) {
+  return <a className={styles.primary} href={walkthrough}>{label} <ArrowUpRight aria-hidden="true" size={17} /></a>;
 }
 
 function CountryFlag({ country }: { country: "US" | "GE" }) {
@@ -72,19 +68,26 @@ function CountryFlag({ country }: { country: "US" | "GE" }) {
 }
 
 export default function HomePage() {
+  const lang = currentLanguage();
+  const copy = trackMarketingCopy[lang];
+  const groupsLocale = lang === "ka" ? "ka" : "en";
   return (
-    <div className={styles.site}>
+    <div className={styles.site} lang={lang}>
       <TrackWorkspaceRedirect />
-      <a className={styles.skip} href="#main-content">Skip to content</a>
+      <a className={styles.skip} href="#main-content">{copy.skip}</a>
       <header className={styles.header}>
         <div className={`${styles.wrap} ${styles.nav}`}>
-          <Link className={styles.brand} href="/" aria-label="SETU Track home">
+          <Link className={styles.brand} href="/" aria-label={copy.home}>
             <Image src="/brand/track-mark-v3.webp" width={34} height={34} alt="" unoptimized />
             <span>SETU <strong>Track</strong></span>
           </Link>
-          <nav aria-label="Main navigation">
-            <a className={styles.workflowLink} href="#workflow">How it works</a>
-            <Link className={styles.signIn} href="/login">Sign in</Link>
+          <nav aria-label={copy.nav}>
+            <a className={styles.workflowLink} href="#workflow">{copy.how}</a>
+            <span role="group" aria-label={copy.language} className={styles.language}>
+              <a href="/?lang=en" lang="en" hrefLang="en" aria-current={lang === "en" ? "true" : undefined}>EN</a>
+              <a href="/?lang=ka" lang="ka" hrefLang="ka" aria-current={lang === "ka" ? "true" : undefined}>ქართული</a>
+            </span>
+            <Link className={styles.signIn} href="/login">{copy.signIn}</Link>
           </nav>
         </div>
       </header>
@@ -93,43 +96,43 @@ export default function HomePage() {
         <section className={styles.hero} aria-labelledby="track-heading">
           <div className={`${styles.wrap} ${styles.heroGrid}`}>
             <div className={styles.heroText}>
-              <p className={styles.kicker}>Time tracking for project teams</p>
-              <h1 id="track-heading">From project hours{" "}<span>to payroll-ready records.</span></h1>
-              <p className={styles.lead}>Contractors log time. Managers approve it. Finance gets a record it can export.</p>
+              <p className={styles.kicker}>{copy.kicker}</p>
+              <h1 id="track-heading">{copy.heroStart}{" "}<span>{copy.heroEnd}</span></h1>
+              <p className={styles.lead}>{copy.lead}</p>
               <div className={styles.actions}>
-                <WalkthroughLink />
-                <a className={styles.textLink} href="#workflow">See the real screens ↓</a>
+                <WalkthroughLink label={copy.walkthrough} />
+                <a className={styles.textLink} href="#workflow">{copy.realScreens}</a>
               </div>
             </div>
-            <TrackHeroMotion />
+            <TrackHeroMotion copy={copy.motion} />
           </div>
         </section>
 
         <section id="workflow" className={`${styles.wrap} ${styles.workflow}`} aria-labelledby="workflow-heading">
-          <p className={styles.kicker}>See the actual workflow</p>
-          <h2 id="workflow-heading">One timesheet, start to finish.</h2>
-          <p className={styles.workflowIntro}>From the first time entry to finance. These screens use sample data.</p>
-          <div className={styles.proofLinks}><a className={styles.textLink} href={`${screenshotRoot}track-hero-v4.mp4`}>Watch the 12-second walkthrough <ArrowUpRight aria-hidden="true" size={14} /></a><a className={styles.textLink} href={`${screenshotRoot}mobile-v3.webp`}>See the mobile timesheet <ArrowUpRight aria-hidden="true" size={14} /></a></div>
+          <p className={styles.kicker}>{copy.actualWorkflow}</p>
+          <h2 id="workflow-heading">{copy.workflowHeading}</h2>
+          <p className={styles.workflowIntro}>{copy.workflowIntro}</p>
+          <div className={styles.proofLinks}><a className={styles.textLink} href={`${screenshotRoot}track-hero-v4.mp4`}>{copy.watch} <ArrowUpRight aria-hidden="true" size={14} /></a><a className={styles.textLink} href={`${screenshotRoot}mobile-v3.webp`}>{copy.mobile} <ArrowUpRight aria-hidden="true" size={14} /></a></div>
           <ol className={styles.steps}>
-            {workflow.map((step) => (
+            {copy.steps.map((step, index) => (
               <li key={step.title}>
                 <div className={styles.stepHeading}><h3>{step.title}</h3></div>
                 <p>{step.text}</p>
                 <figure className={styles.stepFigure}>
                   <div className={`${styles.proofCrop} `}>
-                    <Image src={`${screenshotRoot}${step.screenshot}`} width={step.width} height={step.height} alt={step.alt} unoptimized />
+                    <Image src={`${screenshotRoot}${workflowScreens[index]}`} width={1120} height={680} alt={step.alt} unoptimized />
                   </div>
-                  <figcaption><a href={`${screenshotRoot}${step.screenshot}`} aria-label={`Full screenshot: ${step.title.toLowerCase()}`}>Full screenshot <ArrowUpRight aria-hidden="true" size={13} /></a></figcaption>
+                  <figcaption><a href={`${screenshotRoot}${workflowScreens[index]}`} aria-label={`${copy.fullScreenshot}: ${step.title}`}>{copy.fullScreenshot} <ArrowUpRight aria-hidden="true" size={13} /></a></figcaption>
                 </figure>
               </li>
             ))}
           </ol>
-          <div className={styles.workflowDemo}><TrackWorkflowDemo /></div>
+          <div className={styles.workflowDemo}><TrackWorkflowDemo copy={copy.demo} /></div>
           <div className={styles.procurement} aria-labelledby="finance-heading">
-            <h3 id="finance-heading">What finance and IT should know</h3>
+            <h3 id="finance-heading">{copy.finance}</h3>
             <dl>
-              <div><dt>Approval access</dt><dd>Contractors log time on assigned projects. Managers review their direct reports; admins can review organization submissions.</dd></div>
-              <div><dt>Payroll handoff</dt><dd>Download the current payroll report as a CSV. SETU Track prepares records for payroll; it does not pay workers.</dd></div>
+              <div><dt>{copy.approvalAccess}</dt><dd>{copy.approvalAccessDescription}</dd></div>
+              <div><dt>{copy.handoff}</dt><dd>{copy.handoffDescription}</dd></div>
             </dl>
           </div>
         </section>
@@ -137,34 +140,36 @@ export default function HomePage() {
         <section className={styles.founderBand} aria-labelledby="founder-heading" id="founder">
           <div className={styles.wrap}>
             <div className={styles.founder}>
-              <Image src="/marketing/ritesh-kapoor.webp" width={88} height={110} alt="Ritesh Kapoor" unoptimized />
+              <Image src="/marketing/ritesh-kapoor.webp" width={88} height={110} alt={copy.founder} unoptimized />
               <div>
-                <p className={styles.kicker}>Why we built SETU Track</p>
-                <h2 id="founder-heading">Ritesh Kapoor</h2>
-                <p>Founder of SETU Groups. SETU Track grew out of running projects where worked hours, approvals, and finance records lived in different places.</p>
-                <a className={styles.textLink} href="https://www.setugroups.com/en/company#founder">Read the founder story <ArrowUpRight aria-hidden="true" size={15} /></a>
+                <p className={styles.kicker}>{copy.founderKicker}</p>
+                <h2 id="founder-heading">{copy.founder}</h2>
+                <p>{copy.founderDescription}</p>
+                <a className={styles.textLink} href={`https://www.setugroups.com/${groupsLocale}/company#founder`}>{copy.story} <ArrowUpRight aria-hidden="true" size={15} /></a>
               </div>
             </div>
           </div>
         </section>
 
         <section className={`${styles.wrap} ${styles.contact}`} aria-labelledby="contact-heading" id="contact">
-          <div><p className={styles.kicker}>See it with your team</p><h2 id="contact-heading">Talk through your workflow.</h2></div>
+          <div><p className={styles.kicker}>{copy.contactKicker}</p><h2 id="contact-heading">{copy.contact}</h2></div>
           <div className={styles.contactLinks}>
-            <WalkthroughLink />
+            <WalkthroughLink label={copy.walkthrough} />
             <a href="mailto:hello@setugroups.com">hello@setugroups.com</a>
-            <a href="tel:+17069936121"><CountryFlag country="US" /><span>United States +1 706-993-6121</span></a>
-            <a href="tel:+995551156868"><CountryFlag country="GE" /><span>Georgia +995 551 156 868</span></a>
+            <a href="tel:+17069936121"><CountryFlag country="US" /><span>{copy.unitedStates} +1 706-993-6121</span></a>
+            <a href="tel:+995551156868"><CountryFlag country="GE" /><span>{copy.georgia} +995 551 156 868</span></a>
           </div>
         </section>
       </main>
 
       <footer className={styles.footer}>
         <div className={`${styles.wrap} ${styles.footerInner}`}>
-          <a href="https://www.setugroups.com/en">A product by SETU Groups</a>
-          <Link href="/login">Workspace sign in</Link>
+          <a href={`https://www.setugroups.com/${groupsLocale}`}>{copy.by}</a>
+          <Link href="/login">{copy.workspace}</Link>
+          <a href="#cookie-policy">{copy.privacy.settings}</a>
         </div>
       </footer>
+      <TrackPrivacy lang={lang} copy={copy.privacy} />
     </div>
   );
 }

@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import type { TrackCopy } from "./track-marketing-copy";
 import styles from "./track-marketing.module.css";
 
 const poster = "/marketing/workflow/grid-v3.webp";
 const footage = "/marketing/workflow/track-hero-v4.mp4";
 
-export default function TrackHeroMotion() {
+export default function TrackHeroMotion({ copy }: { copy: TrackCopy["motion"] }) {
   const figure = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [motionAllowed, setMotionAllowed] = useState(false);
@@ -69,13 +70,13 @@ export default function TrackHeroMotion() {
   return (
     <figure className={styles.motionPreview} ref={figure} aria-labelledby="track-motion-caption">
       <div className={styles.motionEyebrow}>
-        <span>Inside the workflow</span>
-        <small>Sample data</small>
+        <span>{copy.inside}</span>
+        <small>{copy.sample}</small>
       </div>
       <div className={styles.motionViewport}>
         <picture>
           <source media="(max-width: 480px)" srcSet="/marketing/workflow/mobile-v3.webp" />
-          <Image unoptimized src={poster} alt="SETU Track’s weekly timesheet with sample project hours." width={1120} height={680} fetchPriority="high" />
+          <Image unoptimized src={poster} alt={copy.alt} width={1120} height={680} fetchPriority="high" />
         </picture>
         {showVideo && (
           <video ref={video} src={footage} aria-hidden="true" tabIndex={-1}
@@ -86,14 +87,10 @@ export default function TrackHeroMotion() {
         )}
       </div>
       <figcaption id="track-motion-caption" className={styles.motionCaption}>
-        <ol aria-label="Workflow shown">
-          <li>Log time</li>
-          <li>Approve hours</li>
-          <li>Prepare payroll</li>
-        </ol>
+        <ol aria-label={copy.stepsLabel}>{copy.steps.map(step => <li key={step}>{step}</li>)}</ol>
         {showVideo && <button type="button" className={styles.motionToggle} onClick={togglePlayback}
-          aria-label={playing ? "Pause workflow motion" : "Play workflow motion"}>
-          {playing ? "Pause" : "Play"}
+          aria-label={playing ? copy.pauseLabel : copy.playLabel}>
+          {playing ? copy.pause : copy.play}
         </button>}
       </figcaption>
     </figure>

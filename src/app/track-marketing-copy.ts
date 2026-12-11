@@ -1,0 +1,76 @@
+import type { TrackMarketingLanguage } from "../lib/trackMarketingLanguage";
+
+export const trackMarketingCopy = {
+  en: {
+    title: "SETU Track | Project time, approvals and payroll preparation",
+    description: "Log project hours, approve timesheets and export payroll-ready records in one workspace for project teams.",
+    socialAlt: "SETU Track, project time and approvals", skip: "Skip to content", home: "SETU Track home", nav: "Main navigation", language: "Language",
+    how: "How it works", signIn: "Sign in", kicker: "Time tracking for project teams",
+    heroStart: "From project hours", heroEnd: "to payroll-ready records.",
+    lead: "Contractors log time. Managers approve it. Finance gets a record it can export.",
+    walkthrough: "Request a walkthrough", realScreens: "See the real screens ↓",
+    actualWorkflow: "See the actual workflow", workflowHeading: "One timesheet, start to finish.",
+    workflowIntro: "From the first time entry to finance. These screens use sample data.",
+    watch: "Watch the 12-second walkthrough", mobile: "See the mobile timesheet", fullScreenshot: "Full screenshot",
+    steps: [
+      { title: "Log project time", text: "Pick a project and date, save a draft, then review and submit the week. On mobile, open the day you want to work on.", alt: "Weekly project timesheet with a date selected and the time-entry editor open." },
+      { title: "Review submitted hours", text: "Managers see submissions for their team in one approval queue. They can review an entry before approving or sending it back.", alt: "SETU Track Approvals workspace showing a synthetic submission ready for review." },
+      { title: "Prepare payroll", text: "Finance reviews the payroll report and exports records. Client invoices are a separate workflow.", alt: "SETU Track payroll workspace with sample payroll periods." },
+    ],
+    finance: "What finance and IT should know", approvalAccess: "Approval access",
+    approvalAccessDescription: "Contractors log time on assigned projects. Managers review their direct reports; admins can review organization submissions.",
+    handoff: "Payroll handoff", handoffDescription: "Download the current payroll report as a CSV. SETU Track prepares records for payroll; it does not pay workers.",
+    founderKicker: "Why we built SETU Track", founder: "Ritesh Kapoor",
+    founderDescription: "Founder of SETU Groups. SETU Track grew out of running projects where worked hours, approvals, and finance records lived in different places.",
+    story: "Read the founder story", contactKicker: "See it with your team", contact: "Talk through your workflow.",
+    unitedStates: "United States", georgia: "Georgia", by: "A product by SETU Groups", workspace: "Workspace sign in",
+    motion: { inside: "Inside the workflow", sample: "Sample data", alt: "SETU Track’s weekly timesheet with sample project hours.", stepsLabel: "Workflow shown", steps: ["Log time", "Approve hours", "Prepare payroll"], pauseLabel: "Pause workflow motion", playLabel: "Play workflow motion", pause: "Pause", play: "Play" },
+    demo: {
+      label: "Example project time workflow", follow: "Follow one timesheet", demo: "Demo data", stageLabel: "Workflow stage",
+      record: "Project time record", project: "Harbor Modernization", hours: " hrs", date: "Mon, 7 Dec · Sample contractor entry", foot: "Same entry at every step",
+      stages: [
+        { name: "Log time", status: "Submitted", role: "Contractor", detail: "The contractor logs the hours against the project and submits the entry for review." },
+        { name: "Approve", status: "Approved", role: "Manager", detail: "The manager reviews the submission and approves the same 7.5 hours." },
+        { name: "Export", status: "Ready to export", role: "Finance", detail: "Finance can include the approved hours in the payroll report and export a CSV." },
+      ],
+    },
+    privacy: { label: "Cookies and privacy", body: "SETU Track uses essential browser storage to remember your language and, when you sign in, to keep your session active. This marketing page does not use optional analytics or advertising cookies.", done: "Got it", settings: "Cookies and privacy" },
+  },
+  ka: {
+    title: "SETU Track | სამუშაო დრო, დამტკიცება და სახელფასო უწყისი",
+    description: "აღრიცხეთ პროექტზე ნამუშევარი საათები, დაამტკიცეთ დროის ჩანაწერები და გაიტანეთ სახელფასო ანგარიშისთვის გამზადებული მონაცემები.",
+    socialAlt: "SETU Track — სამუშაო დრო და დამტკიცება", skip: "შინაარსზე გადასვლა", home: "SETU Track-ის მთავარი გვერდი", nav: "მთავარი მენიუ", language: "ენის არჩევა",
+    how: "როგორ მუშაობს", signIn: "შესვლა", kicker: "სამუშაო დროის აღრიცხვა პროექტის გუნდებისთვის",
+    heroStart: "ნამუშევარი საათებიდან", heroEnd: "სახელფასო ანგარიშამდე.",
+    lead: "კონტრაქტორები აღრიცხავენ დროს. მენეჯერები ამტკიცებენ ჩანაწერებს. ფინანსების გუნდი მონაცემებს ანგარიშის სახით გაიტანს.",
+    walkthrough: "მოითხოვეთ დემონსტრაცია", realScreens: "ნახეთ პროგრამის ეკრანები ↓",
+    actualWorkflow: "ნახეთ სამუშაო პროცესი", workflowHeading: "ერთი დროის ჩანაწერი, თავიდან ბოლომდე.",
+    workflowIntro: "დროის აღრიცხვიდან ფინანსების გუნდამდე. ეკრანებზე ნაჩვენებია საცდელი მონაცემები. პროგრამის ეკრანის სურათები ინგლისურ ენაზეა.",
+    watch: "ნახეთ 12-წამიანი მიმოხილვა", mobile: "ნახეთ დროის აღრიცხვა მობილურზე", fullScreenshot: "სრული ეკრანის სურათი",
+    steps: [
+      { title: "აღრიცხეთ სამუშაო დრო", text: "აირჩიეთ პროექტი და თარიღი, შეინახეთ მონახაზი, შემდეგ კი გადაამოწმეთ და გაგზავნეთ კვირის ჩანაწერები. მობილურზე გახსენით სასურველი დღე.", alt: "კვირის სამუშაო დროის აღრიცხვა შერჩეული თარიღითა და ღია რედაქტორით." },
+      { title: "გადაამოწმეთ გაგზავნილი საათები", text: "მენეჯერი გუნდის ჩანაწერებს ერთ სიაში ხედავს. შემოწმების შემდეგ მას შეუძლია ჩანაწერის დამტკიცება ან შესასწორებლად დაბრუნება.", alt: "SETU Track-ის დასამტკიცებელი ჩანაწერების ეკრანი საცდელი მონაცემით." },
+      { title: "მოამზადეთ სახელფასო ანგარიში", text: "ფინანსების გუნდი ამოწმებს სახელფასო ანგარიშს და გააქვს მონაცემები. კლიენტისთვის ინვოისის მომზადება ცალკე პროცესია.", alt: "SETU Track-ის სახელფასო ანგარიშების ეკრანი საცდელი პერიოდებით." },
+    ],
+    finance: "ინფორმაცია ფინანსებისა და IT-ის გუნდებისთვის", approvalAccess: "ვინ ამტკიცებს ჩანაწერებს",
+    approvalAccessDescription: "კონტრაქტორები დროს მათთვის მინიჭებულ პროექტებზე აღრიცხავენ. მენეჯერები ამოწმებენ უშუალო დაქვემდებარებაში მყოფი თანამშრომლების ჩანაწერებს, ადმინისტრატორები კი მთელი ორგანიზაციის ჩანაწერებს.",
+    handoff: "მონაცემები სახელფასო ანგარიშისთვის", handoffDescription: "მიმდინარე სახელფასო ანგარიში შეგიძლიათ ჩამოტვირთოთ CSV ფორმატში. SETU Track ამზადებს ჩანაწერებს და თავად არ რიცხავს ხელფასებს.",
+    founderKicker: "რატომ შევქმენით SETU Track", founder: "რიტეშ კაპური",
+    founderDescription: "SETU Groups-ის დამფუძნებელი. SETU Track-ის იდეა გაჩნდა პროექტების მართვისას, როცა ნამუშევარი საათები, მათი დამტკიცება და ფინანსური ჩანაწერები სხვადასხვა სისტემაში ინახებოდა.",
+    story: "წაიკითხეთ დამფუძნებლის ისტორია", contactKicker: "გაეცანით გუნდთან ერთად", contact: "განვიხილოთ თქვენი სამუშაო პროცესი.",
+    unitedStates: "აშშ", georgia: "საქართველო", by: "SETU Groups-ის პროდუქტი", workspace: "სამუშაო სივრცეში შესვლა",
+    motion: { inside: "სამუშაო პროცესი", sample: "საცდელი მონაცემები", alt: "SETU Track-ის კვირის ჩანაწერები პროექტზე ნამუშევარი საცდელი საათებით.", stepsLabel: "ნაჩვენები ეტაპები", steps: ["დროის აღრიცხვა", "საათების დამტკიცება", "სახელფასო ანგარიშის მომზადება"], pauseLabel: "ვიდეოს დაპაუზება", playLabel: "ვიდეოს გაშვება", pause: "პაუზა", play: "გაშვება" },
+    demo: {
+      label: "პროექტის დროის აღრიცხვის მაგალითი", follow: "მიჰყევით ერთ ჩანაწერს", demo: "საცდელი მონაცემები", stageLabel: "სამუშაო ეტაპი",
+      record: "დროის ჩანაწერი", project: "ნავსადგურის მოდერნიზაცია", hours: " სთ", date: "ორშაბათი, 7 დეკემბერი · კონტრაქტორის საცდელი ჩანაწერი", foot: "იგივე ჩანაწერი ყოველ ეტაპზე",
+      stages: [
+        { name: "დროის აღრიცხვა", status: "გაგზავნილია", role: "კონტრაქტორი", detail: "კონტრაქტორი პროექტზე ნამუშევარ საათებს აღრიცხავს და ჩანაწერს შესამოწმებლად აგზავნის." },
+        { name: "დამტკიცება", status: "დამტკიცებულია", role: "მენეჯერი", detail: "მენეჯერი ჩანაწერს ამოწმებს და იმავე 7,5 საათს ამტკიცებს." },
+        { name: "ექსპორტი", status: "მზადაა ექსპორტისთვის", role: "ფინანსების გუნდი", detail: "ფინანსების გუნდს შეუძლია დამტკიცებული საათები სახელფასო ანგარიშში შეიტანოს და CSV ფორმატში გაიტანოს." },
+      ],
+    },
+    privacy: { label: "ქუქი-ფაილები და კონფიდენციალურობა", body: "SETU Track იყენებს ბრაუზერის აუცილებელ მეხსიერებას ენის არჩევანის დასამახსოვრებლად, ხოლო სისტემაში შესვლისას — სესიის შესანარჩუნებლად. ეს გვერდი არ იყენებს არასავალდებულო ანალიტიკურ ან სარეკლამო ქუქი-ფაილებს.", done: "გასაგებია", settings: "ქუქი-ფაილები და კონფიდენციალურობა" },
+  },
+} satisfies Record<TrackMarketingLanguage, unknown>;
+
+export type TrackCopy = typeof trackMarketingCopy.en;
