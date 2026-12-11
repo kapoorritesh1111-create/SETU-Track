@@ -1787,3 +1787,36 @@ html[data-theme="dark"] :is(.setuCompareValue,.setuTrendCard strong).isNegative 
 html[data-theme="dark"] .mwHeaderBrandMark picture, html[data-theme="dark"] .setuLoginBrand img:not(.mwHeaderBrandDark) { display: none; }
 html[data-theme="dark"] .mwHeaderBrandDark { display: block; }
 html[data-theme="dark"] :is(.mwHeaderBrandTitle, .setuLoginBrand) { color: #eaf4eb; }
+
+/* Native header disclosures stay tappable when hydration or transitions are delayed. */
+.mwMobileNavToggle { display: none; }
+.mwTopInner summary { list-style: none; cursor: pointer; touch-action: manipulation; }
+.mwTopInner summary::-webkit-details-marker { display: none; }
+.mwTopInner summary::marker { content: ""; }
+.mwTopInner details:not([open]) > :not(summary) { display: none; }
+.mwTopInner .mwMenu { width: min(260px, calc(100vw - 28px)); max-height: min(69vh, 540px); overflow: auto; overscroll-behavior: contain; }
+@media (max-width: 920px) {
+  .mwTopInner {
+    z-index: 60;
+    background: var(--setu-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .mwMobileNavToggle { display: block; }
+  .mwHamburger { width: 44px; height: 44px; }
+  .mwTopInner .mwHeaderBrand { min-height: 44px; touch-action: manipulation; }
+  .mwTopInner .mwDrawerOverlay {
+    position: absolute;
+    inset: calc(100% + 9px) auto auto 0;
+    width: min(320px, calc(100vw - 28px));
+    background: none;
+  }
+  .mwTopInner .mwDrawer {
+    width: 100%;
+    height: auto;
+    max-height: min(72vh, 550px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 16px;
+  }
+}
