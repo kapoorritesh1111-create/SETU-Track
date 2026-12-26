@@ -157,7 +157,7 @@ export default function HomePage() {
             <WalkthroughLink label={copy.walkthrough} />
             <a href="mailto:hello@setugroups.com">hello@setugroups.com</a>
             <a href="tel:+17069936121"><CountryFlag country="US" /><span>{copy.unitedStates} +1 706-993-6121</span></a>
-            <a href="tel:+995551156868"><CountryFlag country="GE" /><span>{copy.georgia} +995 551 156 868</span></a>
+            <a href="tel:+995551156858"><CountryFlag country="GE" /><span>{copy.georgia} +995 551 15 68 58</span></a>
           </div>
         </section>
       </main>
